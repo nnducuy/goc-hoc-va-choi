@@ -30,7 +30,7 @@ const coGhe = D => !!(Object.keys(D.st).length || Object.keys(D.choi).length || 
 // Gộp sự kiện thành trạng thái hiện tại của một bé
 function state(kid) {
   if (CACHE[kid]) return CACHE[kid];
-  const S = { days: {}, topics: {}, box: {}, redeems: {}, gifts: {}, helps: {}, tinh: {}, choi: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, van: 0, khen: 0, dau: 0, hoi: 0 };
+  const S = { days: {}, topics: {}, box: {}, redeems: {}, gifts: {}, helps: {}, thi: [], tinh: {}, choi: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, van: 0, khen: 0, dau: 0, hoi: 0 };
   const day = d => S.days[d] ??= { st: {}, sec: 0, c: 0, n: 0, sub: {}, top: {}, choi: {}, mood: null, note: '', game: 0 };
   const give = (d, n) => { S.earned += n; };
   for (const e of [...EV].sort((a, b) => a.ts - b.ts)) {
@@ -51,9 +51,12 @@ function state(kid) {
         else if (x && d.date >= x.due) { x.lv++; if (x.lv >= 4) delete S.box[key]; else x.due = addDays(d.date, [1, 3, 7, 14][x.lv]); }
       }
       D.c += c; D.n += n;
-      give(d.date, first ? 5 + c : Math.floor(c / 2));
+      if (d.on) D.on = 1;
+      // Thi thử không cho sao, để con không cày điểm
+      if (!d.thi) give(d.date, first ? 5 + c : Math.floor(c / 2));
       if (d.mood != null) { D.mood = d.mood; D.note = d.note || ''; }
     }
+    else if (e.t === 'thi') S.thi.push(d);
     else if (e.t === 'tinh') S.tinh[d.i] = 1;
     else if (e.t === 'redeem') { S.redeems[d.rid] ??= { ...d, status: 'wait' }; S.spent += d.c; }
     else if (e.t === 'rok') { const r = S.redeems[d.rid]; if (r && r.status === 'wait') { r.status = d.ok ? 'ok' : 'no'; if (!d.ok) S.spent -= r.c; } }
@@ -126,7 +129,7 @@ function spots(kid, from, to) {
   }
   return Object.values(G).map(g => ({ ...g, hard: !g.ok && g.times >= 2 || g.times >= 3 })).sort((a, b) => b.hard - a.hard || a.ok - b.ok || b.times - a.times);
 }
-const topicName = (kid, id) => (TOPICS[kid].find(t => t[0] === id) || [0, 0, id === 'logic' ? 'Đố tư duy' : id])[2];
+const topicName = (kid, id) => (MOI_CHU_DE.find(t => t[0] === id) || [0, 0, id === 'logic' ? 'Đố tư duy' : id])[2];
 function advice(kid, W) {
   const a = [], N = nameOf(kid), nhieu = Object.entries(W.choi).sort((x, y) => y[1] - x[1])[0];
   if (!W.active) return [`Tuần này ${N} chưa ghé. Không sao hết, có thể con đang bận hoặc chơi bên ngoài.`];

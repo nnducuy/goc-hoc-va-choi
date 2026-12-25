@@ -1,5 +1,5 @@
 // Trò chơi thư giãn của cả nhà. Kiến thức nằm trong luật chơi, không ghi ra màn hình là đang học.
-const lop = w => w === 'p' ? 'p' : 'k';
+const lop = w => w === 'p' && lopCua('p') < 7 ? 'p' : 'k';
 // Mỗi trò rèn điều gì: chỉ ba mẹ thấy, trong mục Con dạo này
 const REN = {
   xao: 'Khoa học, lịch sử, địa lý và cách nghi ngờ tin lạ', tiem: 'Tính nhẩm, tiền thối, phần trăm', mau: 'Tỉ lệ và phân số', sutxa: 'Góc, lực và đường bay', chu: 'Từ tiếng Anh và chính tả',

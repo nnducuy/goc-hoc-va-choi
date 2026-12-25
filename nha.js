@@ -11,7 +11,7 @@ async function loadNews() {
   try {
     const r = await fetch('moi.json', { cache: 'no-cache' }); if (!r.ok) return;
     const j = await r.json(); if (!Array.isArray(j.items)) return;
-    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], truyen: Array.isArray(j.truyen) ? j.truyen : [], xao: Array.isArray(j.xao) ? j.xao : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
+    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], truyen: Array.isArray(j.truyen) ? j.truyen : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {} }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
     if (['home', 'world'].includes(view) || (view === 'parent' && parentOk && ['now', 'hoc'].includes(tab) && !C && !F5 && !TR && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName))) render();
   } catch {}
 }
