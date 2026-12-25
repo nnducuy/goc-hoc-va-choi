@@ -362,9 +362,13 @@ document.addEventListener('submit', e => {
     // Cùng một mã có dấu, mỗi loại máy gõ ra một kiểu chữ khác nhau, nên thử lần lượt
     const go1 = val('code'), hien = document.getElementById('code').type === 'text', nut = e.target.querySelector('.btn'); nut.disabled = true;
     return void (async () => {
-      for (const m of new Set([go1, go1.normalize('NFC'), go1.normalize('NFD')])) { while (syncing) await new Promise(r => setTimeout(r, 100)); LS.set('code', m); syncErr = ''; await sync(); if (!/Sai mã/.test(syncErr)) break; }
-      const loi = /Sai mã/.test(syncErr) ? 'Mã gia đình chưa đúng. Mã phân biệt chữ hoa, chữ thường. Bấm Hiện mã để coi lại.' : /fetch|network|load failed|Mất mạng/i.test(syncErr) ? 'Máy không ra được mạng, hoặc trang đang mở trong Zalo, Messenger. Mở bằng Chrome hoặc Safari rồi thử lại.' : syncErr;
-      if (syncErr) LS.set('code', old); if (loi) syncErr = loi; toast(loi || 'Đã kết nối'); if (view === 'join' && !loi) return go('who'); render(); const o = document.getElementById('code'); if (loi && o) { o.value = go1; if (hien) document.querySelector('[data-a=hienma]')?.click(); }
+      const cho = t => new Promise(r => setTimeout(r, t)); let co = go1; TRON = '';
+      for (const m of new Set([go1, go1.normalize('NFC'), go1.normalize('NFD')])) { while (syncing) await cho(100); LS.set('code', co = m); syncErr = ''; let xong = false; sync().then(() => xong = true); while (!xong && TRON !== m) await cho(100); if (TRON === m || !/Sai mã/.test(syncErr)) break; }
+      // Máy chủ đã nhận mã mà đang bận hoặc mạng chập chờn: tải tiếp, không bắt gõ lại
+      for (let i = 0; i < 4 && MADUNG === co && TRON !== co; i++) { toast('Mã đúng rồi, đang tải dữ liệu nhà mình...'); await cho(1500); while (syncing) await cho(100); syncErr = ''; await sync(); }
+      if (TRON === co) syncErr = '';
+      const loi = /Sai mã/.test(syncErr) ? 'Mã gia đình chưa đúng. Mã phân biệt chữ hoa, chữ thường. Bấm Hiện mã để coi lại.' : /fetch|network|load failed|Mất mạng/i.test(syncErr) ? 'Máy không ra được mạng, hoặc trang đang mở trong Zalo, Messenger. Mở bằng Chrome hoặc Safari rồi thử lại.' : syncErr && MADUNG === co ? 'Mã đúng rồi, mà mạng đang chậm. Chờ chút rồi bấm Kết nối lại.' : syncErr;
+      if (syncErr && MADUNG !== co) LS.set('code', old); if (loi) syncErr = loi; toast(loi || 'Đã kết nối'); if (view === 'join' && !loi) return go('who'); render(); const o = document.getElementById('code'); if (loi && o) { o.value = go1; if (hien) document.querySelector('[data-a=hienma]')?.click(); }
     })(); }
   if (view !== 'parent' || !parentOk) return;
   if (f === 'aname') { const v = {}; for (const w of ['k', 'p', 'b', 'm', 'o', 'n']) { const x = val('an-' + w); if (x && x !== nameOf(w)) v['name_' + w] = x; } if (Object.keys(v).length) emit('*', 'fam', { v }); toast('Đã lưu tên'); return render(); }

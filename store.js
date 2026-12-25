@@ -180,6 +180,12 @@ function syncSoon() { clearTimeout(timer); timer = setTimeout(sync, 1500); }
 // Sự kiện có ảnh hoặc clip thì chờ tệp lên xong mới gửi, để máy khác mở ra là xem được
 function held() { const P = LS.get('ph', []); return e => P.length > 0 && (P.includes(e.d.photo) || P.includes(e.d.ph) || (e.t === 'chat' && !!e.d.v && P.some(x => x.startsWith(e.d.v + 'c')))); }
 let again = false, uping = false;
+// Mã nào máy chủ đã nhận (MADUNG) thì không bao giờ tự gỡ khỏi máy nữa. TRON: đã tải đủ dữ liệu bằng mã đó.
+let MADUNG = '', TRON = '';
+// Cất thêm một bản mã ở kho khác của trình duyệt, lỡ kho chính bị dọn thì lấy lại
+async function catMa(code) { try { const db = await idb(); db.transaction('photo', 'readwrite').objectStore('photo').put(code, 'manha'); navigator.storage?.persist?.(); } catch {} }
+async function layMa() { if (XEM || !KKPP.api || NET().code) return; try { const db = await idb(), m = await new Promise((ok, no) => { const r = db.transaction('photo').objectStore('photo').get('manha'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); if (typeof m === 'string' && m && !NET().code) { LS.set('code', m); if (typeof view !== 'undefined' && view === 'join') { const w = LS.get('vao', null)?.w; w ? location.reload() : go('who'); } sync(); } } catch {} }
+setTimeout(layMa, 0);
 async function sync() {
   const n = NET();
   if (XEM) return;
@@ -194,12 +200,14 @@ async function sync() {
         const giu = held(), cho = new Set(OUT), send = EV.filter(e => cho.has(e.id) && !giu(e)).slice(0, 200), set = new Set(send.map(e => e.id));
         const r = await call({ op: 'sync', since: SEQ, events: send });
         if (XEM) { syncing = false; return; }
+        if (MADUNG !== n.code) { MADUNG = n.code; catMa(n.code); }
         const have = new Set(EV.map(e => e.id)), add = r.events.filter(e => e && e.id && e.d && !have.has(e.id));
         EV.push(...add); OUT = OUT.filter(i => !set.has(i)); SEQ = r.seq; sent.push(...send);
         LS.set('ev', EV); LS.set('out', OUT); LS.set('seq', SEQ);
         if (add.length) { CACHE = {}; dispatchEvent(new CustomEvent('kkpp-data', { detail: add })); }
         if (!r.more && send.length < 200) break;
       }
+      TRON = n.code;
     } while (again);
     syncErr = ''; LS.set('last', Date.now());
   } catch (e) { ok = false; syncErr = e.message || 'Mất mạng'; }
