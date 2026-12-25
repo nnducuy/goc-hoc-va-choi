@@ -256,7 +256,7 @@ V.parent = () => {
   return `<div class="par bm"><header><p class="me">${ava(adult)}<span><b>${N}</b><small>Đang vào với vai trò ${adult === 'b' ? 'ba' : 'mẹ'}</small></span></p><div class="phai"><button class="x ra" data-tab="set" aria-pressed="${tab === 'set'}">Cài đặt</button>${nutRa}</div></header>${con ? thanhMuc([['tab', tab, CONTAB], ['pk', pk, [['k', h(nameOf('k'))], ['p', h(nameOf('p'))]]]]) : minh ? thanhMuc([['tab', tab, MINHTAB]]) : tab === 'set' ? thanhMuc([['lm', LMUC.set, [['nha', 'Cả nhà'], ['con', 'Các con'], ['may', 'Máy này']]]]) : ''}${P[tab]()}${nutNav('tab', con ? 'rep' : minh ? 'hoc' : tab, BMNAV)}</div>`;
 };
 V.join = () => `<div class="pin">${mustJoin() ? '' : '<button class="x" data-go="who">Quay lại</button>'}<h1>Kết nối máy này</h1>${mustJoin() ? '<p>Nhờ ba mẹ nhập mã gia đình. Mỗi máy chỉ cần nhập một lần.</p>' : ''}${netForm()}</div>`;
-const netForm = () => { if (KKPP.trial) return '<p>Đây là bản dùng thử nên kết quả chỉ nằm trên máy này. Bản chính thức sẽ nối các máy trong nhà với nhau ở mục này.</p>'; const n = NET(), last = LS.get('last', 0); return `<form data-f="net">${KKPP.api ? '' : `<label for="api">Địa chỉ bộ đồng bộ (bắt đầu bằng https://script.google.com)</label><input id="api" type="url" value="${h(n.api)}" autocomplete="off">`}<label for="code">Mã gia đình</label><input id="code" type="password" value="${h(n.code)}" autocomplete="off"><button class="btn">${n.code ? 'Kết nối lại' : 'Kết nối'}</button></form><p class="muted">${syncErr ? `Chưa đồng bộ được: ${h(syncErr)}` : last ? `Đồng bộ lần cuối ${new Date(last).toLocaleString('vi-VN')}` : 'Chưa kết nối. Kết quả đang chỉ nằm trên máy này.'}</p>`; };
+const netForm = () => { if (KKPP.trial) return '<p>Đây là bản dùng thử nên kết quả chỉ nằm trên máy này. Bản chính thức sẽ nối các máy trong nhà với nhau ở mục này.</p>'; const n = NET(), last = LS.get('last', 0); return `<form data-f="net">${KKPP.api ? '' : `<label for="api">Địa chỉ bộ đồng bộ (bắt đầu bằng https://script.google.com)</label><input id="api" type="url" value="${h(n.api)}" autocomplete="off">`}<label for="code">Mã gia đình</label><input id="code" type="password" value="${h(n.code)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="x" data-a="hienma" aria-pressed="false">Hiện mã để coi lại</button><button class="btn">${n.code ? 'Kết nối lại' : 'Kết nối'}</button></form><p class="muted">${syncErr ? `Chưa đồng bộ được: ${h(syncErr)}` : last ? `Đồng bộ lần cuối ${new Date(last).toLocaleString('vi-VN')}` : 'Chưa kết nối. Kết quả đang chỉ nằm trên máy này.'}</p>`; };
 function todo() {
   const o = [];
   for (const k of ['k', 'p']) { const S = state(k);
@@ -327,6 +327,7 @@ document.addEventListener('click', async e => {
     if (d.tp) { emit(pk, 'set', { v: { topics: { ...state(pk).set.topics, [d.tp]: !isOpen(pk, d.tp) } } }); const y = scrollY; render(); return scrollTo(0, y); }
   }
   switch (d.a) {
+    case 'hienma': { const o = document.getElementById('code'), mo = o.type === 'password'; o.type = mo ? 'text' : 'password'; b.textContent = mo ? 'Giấu mã' : 'Hiện mã để coi lại'; b.setAttribute('aria-pressed', mo); return; }
     case 'ra': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Chạm lần nữa để thoát'; return; } return dangXuat();
     case 'forgot': if (!state(kid).set.forgot) emit(kid, 'set', { v: { forgot: 1 } }); K.msg = 'Đã báo ba mẹ. Nhờ ba hoặc mẹ vào mục Hôm nay, bấm xóa mã cũ rồi con tạo mã mới.'; return render();
     case 'quit': return go(Q.ve || 'more');
@@ -357,7 +358,14 @@ document.addEventListener('submit', e => {
     if (['k', 'p'].some(k => state(k).set.pin === hash(k + p)) || ['b', 'm', 'o', 'n'].some(w => w !== adult && family()['pin_' + w] === hash(w + p))) return toast('Mã này trùng mã của người khác trong nhà, chọn mã khác');
     emit('*', 'fam', { v: { ['pin_' + adult]: hash(adult + p) } }); parentOk = true; nhoVao(adult); toast(`Đã lưu mã của ${nameOf(adult)}`); return render();
   }
-  if (f === 'net') { const a = val('api'); if (document.getElementById('api')) { if (a && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)) return toast('Địa chỉ phải có dạng https://script.google.com/macros/s/.../exec'); LS.set('api', a); } const old = NET().code; if (!val('code')) return toast('Nhập mã gia đình trước đã'); LS.set('code', val('code')); toast('Đang kết nối...'); return void sync().then(() => { if (syncErr) LS.set('code', old); toast(syncErr ? 'Chưa kết nối được: ' + syncErr : 'Đã kết nối'); if (view === 'join' && !syncErr) go('who'); else render(); }); }
+  if (f === 'net') { const a = val('api'); if (document.getElementById('api')) { if (a && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)) return toast('Địa chỉ phải có dạng https://script.google.com/macros/s/.../exec'); LS.set('api', a); } const old = NET().code; if (!val('code')) return toast('Nhập mã gia đình trước đã'); toast('Đang kết nối...');
+    // Cùng một mã có dấu, mỗi loại máy gõ ra một kiểu chữ khác nhau, nên thử lần lượt
+    const go1 = val('code'), hien = document.getElementById('code').type === 'text', nut = e.target.querySelector('.btn'); nut.disabled = true;
+    return void (async () => {
+      for (const m of new Set([go1, go1.normalize('NFC'), go1.normalize('NFD')])) { while (syncing) await new Promise(r => setTimeout(r, 100)); LS.set('code', m); syncErr = ''; await sync(); if (!/Sai mã/.test(syncErr)) break; }
+      const loi = /Sai mã/.test(syncErr) ? 'Mã gia đình chưa đúng. Mã phân biệt chữ hoa, chữ thường. Bấm Hiện mã để coi lại.' : /fetch|network|load failed|Mất mạng/i.test(syncErr) ? 'Máy không ra được mạng, hoặc trang đang mở trong Zalo, Messenger. Mở bằng Chrome hoặc Safari rồi thử lại.' : syncErr;
+      if (syncErr) LS.set('code', old); if (loi) syncErr = loi; toast(loi || 'Đã kết nối'); if (view === 'join' && !loi) return go('who'); render(); const o = document.getElementById('code'); if (loi && o) { o.value = go1; if (hien) document.querySelector('[data-a=hienma]')?.click(); }
+    })(); }
   if (view !== 'parent' || !parentOk) return;
   if (f === 'aname') { const v = {}; for (const w of ['k', 'p', 'b', 'm', 'o', 'n']) { const x = val('an-' + w); if (x && x !== nameOf(w)) v['name_' + w] = x; } if (Object.keys(v).length) emit('*', 'fam', { v }); toast('Đã lưu tên'); return render(); }
   if (f === 'set') {
