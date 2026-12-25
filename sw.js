@@ -1,5 +1,5 @@
 // Mở được khi mất mạng. Có mạng thì luôn lấy bản mới trước.
-const C = 'goc-hoc-13', FILES = ['./index.html', 'style.css', 'config.js', 'data.js', 'lessons.js', 'lop7.js', 'lop6.js', 'lopthem.js', 'sach.js', 'art.js', 'store.js', 'games.js', 'vui.js', 'tro.js', 'app.js', 'ketnoi.js', 'on.js', 'lon.js', 'nha.js', 'moi.json', 'manifest.webmanifest', 'logo-180.png', 'logo-192.png'];
+const C = 'goc-hoc-14', FILES = ['./index.html', 'style.css', 'config.js', 'data.js', 'lessons.js', 'lop7.js', 'lop6.js', 'lopthem.js', 'sach.js', 'art.js', 'store.js', 'games.js', 'vui.js', 'tro.js', 'app.js', 'ketnoi.js', 'on.js', 'lon.js', 'nha.js', 'moi.json', 'manifest.webmanifest', 'logo-180.png', 'logo-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

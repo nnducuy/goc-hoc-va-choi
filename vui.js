@@ -179,7 +179,11 @@ const nhatNha = g => xepNha(g)[0];
 const dauBang = L => L.filter(x => x[1] === L[0][1]).map(x => h(nameOf(x[0]))).join(', ');
 // Bảng nhỏ dưới mỗi trò, tính luôn ván đang chơi
 const bangNha = (g, w, best) => { if (!DONVI[g]) return ''; const L = xepNha(g, best == null ? null : [w, best]); return L.length ? `<div class="nhat"><b>Nhất nhà: ${dauBang(L)}</b>${L.map(x => `<span>${h(nameOf(x[0]))}: ${vn(x[1])} ${DONVI[g]}</span>`).join('')}</div>` : '<p class="muted nhat">Chưa ai có điểm trò này, mình mở hàng đi!</p>'; };
-// Mỗi người một thứ tự: GU trò đầu là hợp gu, phần còn lại cả nhà cùng đua. Trò ở nhóm nghỉ mở hoài, không tính giờ.
-const GU = 4, THU = { k: ['battuong', 'khoi', 'truot', 'xao', 'chu', 'mau', 'tiem', 'tinh', 'the'], p: ['mau', 'tiem', 'the', 'xao', 'tinh', 'chu', 'truot', 'khoi', 'battuong'], b: ['battuong', 'truot', 'xao', 'khoi', 'tiem', 'chu', 'mau', 'tinh', 'the'], m: ['tiem', 'xao', 'the', 'chu', 'mau', 'tinh', 'truot', 'khoi', 'battuong'] };
+// Một danh sách chung cho cả nhà. Trò ở nhóm nghỉ mở hoài, không tính giờ.
+const DS_TRO = ['battuong', 'xao', 'khoi', 'truot', 'tiem', 'mau', 'chu', 'the', 'tinh'];
+// Hỏi nhanh trò này sao, hai tuần mới hỏi lại. Dựa vào đây và số lần chơi để biết trò nào cần thay.
+const CHAM = ['Vui', 'Dễ quá', 'Khó quá', 'Chán'];
+const daCham = (w, g) => EV.some(e => e.kid === w && e.t === 'cham' && e.d.g === g && e.d.date > addDays(ymd(), -14));
+const hoiTro = (g, w) => DS_TRO.includes(g) && !daCham(w, g) ? `<div class="cham"><span>Trò này sao?</span>${CHAM.map((n, i) => `<button class="chip" data-cham="${i}">${n}</button>`).join('')}</div>` : '';
 const oTro = (g, mo = true) => { const G = GAMES[g], L = DONVI[g] ? xepNha(g) : []; return `<button data-game="${g}" class="gm ${g}" ${mo ? '' : 'disabled'}><b>${G.n}</b><span>${G.d}</span>${L.length ? `<em>Nhất nhà: ${dauBang(L)}, ${vn(L[0][1])} ${DONVI[g]}</em>` : ''}</button>`; };
-const phongTro = (w, mo = true) => `<h3 class="gu">Hợp gu ${h(nameOf(w))}</h3><div class="games">${THU[w].slice(0, GU).map(g => oTro(g, mo)).join('')}</div><h2>Cả nhà cùng đua</h2><div class="games">${THU[w].slice(GU).map(g => oTro(g, mo)).join('')}</div><h2>Nghỉ một chút</h2><div class="games">${oTro('mua')}${oTro('tho')}</div>`;
+const phongTro = (w, mo = true) => `<div class="games">${DS_TRO.map(g => oTro(g, mo)).join('')}</div><h2>Nghỉ một chút</h2><div class="games">${oTro('mua')}${oTro('tho')}</div>`;
