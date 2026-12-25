@@ -378,32 +378,9 @@ Nhận biết tin giả|Xem ai đăng và đăng ngày nào;Tìm thêm một ngu
 Bảo vệ cơ thể mình|Không ai được đụng vào vùng đồ lót của con;Thấy khó chịu thì nói "Không", bỏ đi và kể ngay;Bí mật làm con buồn hay sợ thì không cần giữ|Ai đó đụng chạm làm con khó chịu và bảo giữ bí mật, con làm gì?|Bỏ đi và kể ba mẹ ngay|Giữ bí mật|Tự trách mình|Nói cho ba mẹ biết con tin ai nhất khi cần giúp.
 Cầm máu và chảy máu cam|Vết thương nhỏ: rửa sạch, ép gạc sạch;Chảy máu cam: ngồi cúi nhẹ về trước, bóp cánh mũi khoảng 10 phút;Không ngửa đầu ra sau|Bị chảy máu cam, con ngồi thế nào?|Cúi nhẹ về phía trước|Ngửa đầu ra sau|Nằm xuống|Tìm hộp y tế trong nhà và kiểm tra còn gạc không.
 Dùng AI để học cho đúng|Hỏi để hiểu cách làm, không chép đáp án;AI có thể sai nên phải kiểm tra lại;Không đưa thông tin cá nhân, và dùng cùng người lớn|AI đưa lời giải bài Toán, con nên làm gì?|Đọc hiểu, kiểm tra rồi tự làm lại|Chép vào vở|Tin ngay vì máy không sai|Nói ba mẹ nghe một điều con nghĩ AI có thể trả lời sai.`;
-const HABITS = {
-  k: [['ngu', 'Ngủ đúng giờ tối qua'], ['nuoc', 'Uống đủ nước'], ['vandong', 'Vận động hoặc đá banh'], ['matnghi', 'Cho mắt nghỉ sau mỗi 20 phút'], ['tro', 'Trò chuyện với người nhà hoặc một bạn']],
-  p: [['ngu', 'Lên giường đúng giờ tối qua'], ['sang', 'Ăn sáng trước khi đi học'], ['bua', 'Ăn trưa và tối đúng bữa'], ['cap', 'Soạn cặp từ tối'], ['baitap', 'Làm bài tập ở lớp trước khi chơi']],
-};
 const MOVES = ['Nhảy dang tay chân 20 cái', 'Đứng một chân mỗi bên 20 giây', 'Chạy tại chỗ nâng cao đùi', 'Vươn vai, xoay cổ và vai thật chậm', 'Ngồi xuống đứng lên 12 cái', 'Ném bắt banh hoặc squishy 20 lần', 'Đi uống một ly nước và nhìn ra xa'];
-// Thử thách có ảnh: tên | cách làm | sao
-const CATALOG = {
-  k: `Giải rubik 5 lượt|Bấm giờ 5 lượt, chụp bảng thời gian và khối đã giải xong. Ghi lại lượt nhanh nhất.|15
-Kỹ sư mô hình|Lắp một mô hình, viết 5 bước hướng dẫn cho người chưa biết lắp. Chụp mô hình và tờ hướng dẫn.|25
-Đo tốc độ sút banh|Đo quãng đường và thời gian banh lăn 5 lần, tính tốc độ v = s : t. Chụp bảng số liệu.|25
-Thiết kế robot giúp việc nhà|Vẽ robot, chú thích ít nhất 5 bộ phận và công dụng bằng tiếng Anh.|20
-Sơ đồ tư duy một chương|Chọn chương sắp kiểm tra, vẽ sơ đồ trên một trang giấy.|20
-Nấu một món cho cả nhà|Có người lớn bên cạnh. Chụp món ăn và ghi công thức.|25
-Dạy em một bài|Giảng cho em một dạng Toán trong 10 phút. Chụp tờ nháp hai anh em làm.|20
-Đọc sách 30 phút|Đọc sách giấy, viết 5 câu về điều con thích nhất.|15`,
-  p: `Nặn tế bào bằng đất nặn|Nặn tế bào động vật hoặc thực vật, gắn nhãn màng, chất tế bào, nhân. Chụp ảnh khoe ba mẹ.|25
-Tự làm squishy giấy|Vẽ, cắt, dán băng keo trong, nhồi bông. Tính diện tích tờ giấy đã dùng.|20
-Nặn hệ Mặt Trời|Nặn 8 hành tinh đúng thứ tự, viết tên từng hành tinh.|25
-Góc học tập gọn gàng|Dọn bàn học, chụp ảnh trước và sau.|15
-Bảng từ vựng dễ thương|Vẽ 10 từ tiếng Anh của Unit đang học, mỗi từ một hình.|20
-Phỏng vấn người nhà|Hỏi ông bà hoặc ba mẹ 5 câu về hồi nhỏ, viết lại 8 đến 10 câu.|20
-Tập trung 3 quả cà chua|Làm 3 lượt, mỗi lượt 15 phút học và 5 phút nghỉ. Chụp phần bài đã làm.|20
-Phụ bếp một bữa|Rửa rau, dọn chén, có người lớn bên cạnh. Chụp mâm cơm.|15`,
-};
 const REWARDS = {
-  k: [['Chọn món cho bữa tối', 60], ['Thêm 30 phút chơi cuối tuần', 80], ['Ba mẹ đá banh cùng con một buổi', 120], ['Một mô hình lắp ráp nhỏ', 400]],
+  k: [['Chọn món cho bữa tối', 60], ['Cả nhà xem một bộ phim con chọn', 80], ['Ba mẹ đá banh cùng con một buổi', 120], ['Một mô hình lắp ráp nhỏ', 400]],
   p: [['Chọn món cho bữa tối', 60], ['Làm đồ thủ công cùng mẹ', 80], ['Rủ một bạn đến nhà chơi', 120], ['Một squishy hoặc hộp đất nặn mới', 300]],
 };
 
@@ -574,10 +551,9 @@ const GEN = {
 // Tách kho chữ
 for (const k in BANK) BANK[k] = BANK[k].split('\n').map(l => { const p = l.split('|'); return { q: p[0], a: p[1], w: p.slice(2, 5), ex: p[5] }; });
 const SKILL = SKILLS.split('\n').map(l => { const [t, b, q, a, x, y, go] = l.split('|'); return { t, b: b.split(';'), q, a, w: [x, y], go }; });
-for (const k in CATALOG) CATALOG[k] = CATALOG[k].split('\n').map(l => { const [t, d, s] = l.split('|'); return { t, d, s: +s }; });
 for (const kid of ['k', 'p']) UNITS[kid] = UNITS[kid].map(([n, v, from], i) => {
   const id = `u${kid === 'k' ? 7 : 6}_${i + 1}`;
   TOPICS[kid].push([id, 'anh', `Unit ${i + 1}: ${n}`, from]);
   return { id, n, v: v.split(',').map(x => x.split(':')) };
 });
-if (typeof module !== 'undefined') module.exports = { GEN, BANK, SKILL, CATALOG, TOPICS, UNITS, HABITS, REWARDS };
+if (typeof module !== 'undefined') module.exports = { GEN, BANK, SKILL, TOPICS, UNITS, REWARDS };

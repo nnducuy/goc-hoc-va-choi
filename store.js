@@ -23,14 +23,16 @@ function emit(kid, t, d = {}) {
   LS.set('out', OUT); syncSoon();
   return e;
 }
-const DEF = { goal: 45, sleep: '21:45', lock: true, gameMin: 15, topics: {}, exams: [], rewards: null, note: '' };
+const DEF = { sleep: '21:45', lock: true, choiMin: 45, topics: {}, rewards: null, note: '' };
 
+// Ngày có ghé chơi, nghe chuyện, trả lời hay thách đấu gì đó
+const coGhe = D => !!(Object.keys(D.st).length || Object.keys(D.choi).length || D.cards || D.hoi || D.dau);
 // Gộp sự kiện thành trạng thái hiện tại của một bé
 function state(kid) {
   if (CACHE[kid]) return CACHE[kid];
-  const S = { days: {}, topics: {}, box: {}, missions: {}, redeems: {}, gifts: {}, helps: {}, skills: {}, best: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { goal: 30, sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, fixed: 0, correct: 0, khen: 0, dau: 0, hoi: 0 };
-  const day = d => S.days[d] ??= { st: {}, sec: 0, c: 0, n: 0, sub: {}, top: {}, hab: {}, mood: null, note: '', game: 0, stars: 0 };
-  const give = (d, n) => { S.earned += n; day(d).stars += n; };
+  const S = { days: {}, topics: {}, box: {}, redeems: {}, gifts: {}, helps: {}, tinh: {}, choi: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, van: 0, khen: 0, dau: 0, hoi: 0 };
+  const day = d => S.days[d] ??= { st: {}, sec: 0, c: 0, n: 0, sub: {}, top: {}, choi: {}, mood: null, note: '', game: 0 };
+  const give = (d, n) => { S.earned += n; };
   for (const e of [...EV].sort((a, b) => a.ts - b.ts)) {
     if (e.kid !== kid) continue;
     const d = e.d, D = day(d.date);
@@ -46,25 +48,21 @@ function state(kid) {
         const t = S.topics[topic] ??= [0, 0]; t[0] += ok; t[1]++;
         const x = S.box[key];
         if (!ok) S.box[key] = { lv: 0, due: addDays(d.date, 1), subj, topic };
-        else if (x && d.date >= x.due) { x.lv++; if (x.lv >= 4) { delete S.box[key]; S.fixed++; } else x.due = addDays(d.date, [1, 3, 7, 14][x.lv]); }
+        else if (x && d.date >= x.due) { x.lv++; if (x.lv >= 4) delete S.box[key]; else x.due = addDays(d.date, [1, 3, 7, 14][x.lv]); }
       }
-      D.c += c; D.n += n; S.correct += c;
+      D.c += c; D.n += n;
       give(d.date, first ? 5 + c : Math.floor(c / 2));
-      if (first && Object.keys(D.st).length === 9) give(d.date, 10);
-      if (d.skill != null) S.skills[d.skill] = 1;
       if (d.mood != null) { D.mood = d.mood; D.note = d.note || ''; }
-    } else if (e.t === 'habit') { if (!D.hab[d.k]) { D.hab[d.k] = 1; give(d.date, 1); } }
-    else if (e.t === 'mnew') S.missions[d.mid] ??= { ...d, status: 'new', at: d.date };
-    else if (e.t === 'msub') { const m = S.missions[d.mid]; if (m && m.status !== 'ok') Object.assign(m, { status: 'wait', photo: d.photo, say: d.say, sub: d.date }); }
-    else if (e.t === 'mrev') { const m = S.missions[d.mid]; if (m && m.status !== 'ok') { m.status = d.ok ? 'ok' : 'redo'; m.reply = d.msg; m.done = d.date; if (d.ok) give(d.date, m.stars); } }
-    else if (e.t === 'mdel') delete S.missions[d.mid];
+    }
+    else if (e.t === 'tinh') S.tinh[d.i] = 1;
     else if (e.t === 'redeem') { S.redeems[d.rid] ??= { ...d, status: 'wait' }; S.spent += d.c; }
     else if (e.t === 'rok') { const r = S.redeems[d.rid]; if (r && r.status === 'wait') { r.status = d.ok ? 'ok' : 'no'; if (!d.ok) S.spent -= r.c; } }
     else if (e.t === 'gift') S.gifts[d.m] = d.date;
     else if (e.t === 'help') S.helps[e.id] = { ...d, id: e.id, ts: e.ts, open: true };
     else if (e.t === 'helpres') { if (S.helps[d.id]) Object.assign(S.helps[d.id], { c: d.c, n: d.n }); }
     else if (e.t === 'helpok') { if (S.helps[d.id]) S.helps[d.id].open = false; }
-    else if (e.t === 'game') { D.game += d.sec; if (d.best != null) { const b = S.best[d.g]; S.best[d.g] = b == null ? d.best : d.low ? Math.min(b, d.best) : Math.max(b, d.best); } }
+    // Mỗi ngày 6 trò đầu tiên, mỗi trò lượm 3 sao một lần. Chơi vì vui, không cần cày.
+    else if (e.t === 'game') { D.game += d.sec || 0; if (!D.choi[d.g] && Object.keys(D.choi).length < 6) give(d.date, 3); D.choi[d.g] = (D.choi[d.g] || 0) + 1; S.choi[d.g] = (S.choi[d.g] || 0) + 1; S.van++; }
     else if (e.t === 'card') { if (!S.cards[d.id]) { S.cards[d.id] = d; D.sec += d.sec || 0; D.cards = (D.cards || 0) + 1; if (D.cards <= 3) give(d.date, 2); } }
     else if (e.t === 'famq') { if (!S.fam[d.w]) { S.fam[d.w] = 1; give(d.date, 5); } }
     else if (e.t === 'body') { const w = monday(d.date); if (!S.body[w]) { S.body[w] = 1; give(d.date, 5); } }
@@ -73,16 +71,8 @@ function state(kid) {
     else if (e.t === 'dplay') { S.dau++; D.dau = (D.dau || 0) + 1; if (D.dau <= 2) give(d.date, 3); }
     else if (e.t === 'set') Object.assign(S.set, d.v);
   }
-  // Chuỗi ngày: đủ 4 ô là một ngày học. Mỗi 7 ngày được nghỉ 1 ngày mà không đứt chuỗi.
-  const ok = d => Object.keys(S.days[d]?.st || {}).length >= 4;
-  let d = ymd(), streak = 0, since = 7;
-  if (!ok(d)) d = addDays(d, -1);
-  for (;;) { if (ok(d)) { streak++; since++; } else if (since >= 7 && ok(addDays(d, -1))) since = 0; else break; d = addDays(d, -1); }
-  S.streak = streak;
-  S.active = Object.keys(S.days).filter(ok).length;
-  S.full = Object.values(S.days).filter(D => Object.keys(D.st).length === 9).length;
+  S.active = Object.values(S.days).filter(coGhe).length;
   S.stars = S.earned - S.spent;
-  S.mOk = Object.values(S.missions).filter(m => m.status === 'ok').length;
   S.stage = [0, 40, 100, 180, 280, 400, 540, 700, 880, 1080, 1300, 1550].filter(x => S.earned >= x).length;
   S.next = [0, 40, 100, 180, 280, 400, 540, 700, 880, 1080, 1300, 1550][S.stage];
   return CACHE[kid] = S;
@@ -91,22 +81,17 @@ const family = () => EV.filter(e => e.kid === '*' && e.t === 'fam').sort((a, b) 
 const nameOf = k => family()['name_' + k] || KKPP.names[k] || { b: 'Ba', m: 'Mẹ' }[k];
 // Huy chương: [mã, tên, giá trị hiện tại, mốc, có quà thật]
 function medals(S) {
-  const strong = Object.values(S.topics).filter(([c, n]) => n >= 20 && c / n >= 0.85).length;
+  const loai = Object.keys(S.choi).length;
   return [
-    ['d1', 'Khởi động', S.active, 1], ['d7', '7 ngày học', S.active, 7, 1], ['d30', '30 ngày học', S.active, 30, 1], ['d60', '60 ngày học', S.active, 60, 1], ['d100', '100 ngày học', S.active, 100, 1],
-    ['s5', 'Chuỗi 5 ngày', S.streak, 5], ['s14', 'Chuỗi 14 ngày', S.streak, 14, 1],
-    ['f1', 'Trọn vẹn 9 ô', S.full, 1], ['f10', '10 ngày trọn 9 ô', S.full, 10, 1],
-    ['c100', '100 câu đúng', S.correct, 100], ['c500', '500 câu đúng', S.correct, 500, 1], ['c1500', '1500 câu đúng', S.correct, 1500, 1],
-    ['x10', 'Sửa 10 lỗi sai', S.fixed, 10], ['x40', 'Sửa 40 lỗi sai', S.fixed, 40, 1],
-    ['m3', '3 thử thách', S.mOk, 3], ['m12', '12 thử thách', S.mOk, 12, 1],
-    ['k8', '8 kỹ năng sống', Object.keys(S.skills).length, 8], ['k24', '24 kỹ năng sống', Object.keys(S.skills).length, 24, 1],
-    ['t3', 'Vững 3 chủ đề', strong, 3, 1],
+    ['g1', 'Ván đầu tiên', S.van, 1], ['g30', '30 ván vui', S.van, 30, 1], ['g100', '100 ván vui', S.van, 100, 1], ['g300', '300 ván vui', S.van, 300, 1],
+    ['l5', 'Thử 5 trò', loai, 5], ['l11', 'Thử hết các trò', loai, 11, 1], ['e7', '7 ngày ghé nhà', S.active, 7], ['e30', '30 ngày ghé nhà', S.active, 30, 1], ['e100', '100 ngày ghé nhà', S.active, 100, 1],
+    ['t8', '8 tình huống', Object.keys(S.tinh).length, 8], ['t24', '24 tình huống', Object.keys(S.tinh).length, 24, 1],
     ['h10', '10 chuyện hay', Object.keys(S.cards).length, 10], ['h50', '50 chuyện hay', Object.keys(S.cards).length, 50, 1], ['n8', '8 tuần đố cả nhà', Object.keys(S.fam).length, 8, 1],
     ['v5', '5 trận cùng cả nhà', S.dau, 5], ['v30', '30 trận cùng cả nhà', S.dau, 30, 1], ['l10', '10 lời khen trao đi', S.khen, 10, 1], ['a14', '14 ngày trả lời câu hỏi', S.hoi, 14, 1],
   ].map(([id, n, v, max, gift]) => ({ id, n, v: Math.min(v, max), max, gift, got: v >= max || EV.some(e => e.t === 'medal' && e.kid === S._k && e.d.m === id) }));
 }
 function medalsOf(kid) { const S = state(kid); S._k = kid; return medals(S); }
-// Ghi lại huy chương đã đạt, để chuỗi ngày đứt sau này cũng không mất huy chương
+// Ghi lại huy chương đã đạt
 function awardNew(kid) {
   const have = new Set(EV.filter(e => e.t === 'medal' && e.kid === kid).map(e => e.d.m));
   const fresh = medalsOf(kid).filter(m => m.got && !have.has(m.id));
@@ -115,21 +100,18 @@ function awardNew(kid) {
 }
 
 function report(kid, from, len = 7) {
-  const S = state(kid), days = [...Array(len)].map((_, i) => addDays(from, i)), W = { from, days: [], min: 0, c: 0, n: 0, sub: {}, top: {}, hab: {}, moods: [], notes: [], active: 0, stars: 0, game: 0 };
+  const S = state(kid), days = [...Array(len)].map((_, i) => addDays(from, i)), W = { from, days: [], c: 0, n: 0, sub: {}, top: {}, choi: {}, moods: [], notes: [], active: 0, game: 0, dau: 0 };
   for (const d of days) {
-    const D = S.days[d]; W.days.push({ d, min: D ? Math.round(D.sec / 60) : 0, st: D ? Object.keys(D.st).length : 0 });
+    const D = S.days[d]; W.days.push({ d, min: D ? Math.round(D.game / 60) : 0 });
     if (!D) continue;
-    W.min += D.sec / 60; W.c += D.c; W.n += D.n; W.stars += D.stars; W.game += D.game / 60;
-    if (Object.keys(D.st).length >= 4) W.active++;
+    W.c += D.c; W.n += D.n; W.game += D.game / 60; W.dau += D.dau || 0;
+    if (coGhe(D)) W.active++;
     for (const [src, dst] of [[D.sub, W.sub], [D.top, W.top]]) for (const k in src) { const a = dst[k] ??= [0, 0]; a[0] += src[k][0]; a[1] += src[k][1]; }
-    for (const k in D.hab) W.hab[k] = (W.hab[k] || 0) + 1;
+    for (const g in D.choi) W.choi[g] = (W.choi[g] || 0) + D.choi[g];
     if (D.mood != null) W.moods.push([d, D.mood]);
     if (D.note) W.notes.push([d, D.note]);
   }
-  W.min = Math.round(W.min); W.game = Math.round(W.game);
-  const tops = Object.entries(W.top).filter(([, [, n]]) => n >= 4).map(([t, [c, n]]) => ({ t, name: topicName(kid, t), p: Math.round(c / n * 100), n })).sort((a, b) => a.p - b.p);
-  W.weak = tops.filter(t => t.p < 70).slice(0, 3); W.strong = tops.filter(t => t.p >= 85).slice(-3).reverse();
-  W.missions = Object.values(S.missions).filter(m => m.status === 'ok' && m.done >= from && m.done <= days[len - 1]).length;
+  W.game = Math.round(W.game);
   W.cards = Object.values(S.cards).filter(d => d.date >= from && d.date <= days[len - 1]);
   W.spots = spots(kid, from, days[len - 1]);
   return W;
@@ -145,20 +127,14 @@ function spots(kid, from, to) {
   return Object.values(G).map(g => ({ ...g, hard: !g.ok && g.times >= 2 || g.times >= 3 })).sort((a, b) => b.hard - a.hard || a.ok - b.ok || b.times - a.times);
 }
 const topicName = (kid, id) => (TOPICS[kid].find(t => t[0] === id) || [0, 0, id === 'logic' ? 'Đố tư duy' : id])[2];
-function advice(kid, W, P) {
-  const a = [], N = nameOf(kid), S = state(kid);
-  if (!W.n) return [`Tuần này ${N} chưa học trên web. Ngồi cạnh con làm 4 ô đầu tiên, khoảng 15 phút, là cách bắt đầu dễ nhất.`];
-  if (W.active < 4) a.push(`${N} học ${W.active} ngày. Chọn một giờ cố định, gắn với việc có sẵn như sau bữa tối, sẽ dễ giữ hơn là nhắc nhiều lần.`);
-  else a.push(`${N} đã giữ được ${W.active} ngày học. Khen cụ thể sự đều đặn này, đừng chỉ khen điểm.`);
-  W.weak.forEach(t => a.push(`${t.name}: đúng ${t.p}% trong ${t.n} câu. Nhờ con giảng lại một câu sai cho ba mẹ nghe, ba mẹ sẽ thấy con vướng ở bước nào.`));
-  if (P.n >= 10 && W.n >= 10) { const x = Math.round(W.c / W.n * 100) - Math.round(P.c / P.n * 100); if (Math.abs(x) >= 5) a.push(x > 0 ? `Tỉ lệ đúng tăng ${x} điểm phần trăm so với tuần trước.` : `Tỉ lệ đúng giảm ${-x} điểm phần trăm so với tuần trước. Xem con có thiếu ngủ hoặc gặp chủ đề mới không.`); }
-  if ((W.hab.ngu || 0) < 4) a.push(`Con chỉ đánh dấu ngủ đúng giờ ${W.hab.ngu || 0} trên 7 ngày. Cất điện thoại cả nhà ngoài phòng ngủ thường hiệu quả hơn là nhắc.`);
-  if (W.moods.filter(m => m[1] >= 3).length >= 2) a.push('Có từ 2 ngày con thấy buồn hoặc căng thẳng. Dành 10 phút nói chuyện riêng, hỏi "hôm nay chuyện gì khó nhất?" và nghe trước khi góp ý.');
-  const hard = W.spots.filter(s => s.hard), left = W.spots.filter(s => !s.hard && !s.ok);
-  if (hard.length) a.push(`${hard.map(s => s.idea).join(', ')}: trang đã giảng lại nhiều lần mà con vẫn vướng. Nên nhờ thầy cô, ở dưới có sẵn tin nhắn để sao chép.`);
-  if (left.length) a.push(`${left.map(s => s.idea).join(', ')}: con vừa được giảng lại nhưng chưa vững. Ba mẹ không cần giảng, chỉ cần hỏi "bước đầu tiên là gì?" và nghe con nói.`);
-  if (S.set.gameMin && W.game > S.set.gameMin * 7) a.push('Thời gian chơi trên web vượt mức đã đặt.');
-  return a;
+function advice(kid, W) {
+  const a = [], N = nameOf(kid), nhieu = Object.entries(W.choi).sort((x, y) => y[1] - x[1])[0];
+  if (!W.active) return [`Tuần này ${N} chưa ghé. Không sao hết, có thể con đang bận hoặc chơi bên ngoài.`];
+  if (nhieu && GAMES[nhieu[0]]) a.push(`${N} mê nhất trò ${GAMES[nhieu[0]].n.replace(/[?!]$/, '')}. Nhờ con chỉ cho ba mẹ chơi một ván, con sẽ kể nhiều hơn là khi được hỏi bài.`);
+  if (W.moods.filter(m => m[1] >= 3).length >= 2) a.push('Có từ 2 ngày con thấy buồn hoặc căng thẳng. Dành 10 phút nói chuyện riêng, hỏi "hôm nay chuyện gì mệt nhất?" và nghe trước khi góp ý.');
+  if (!W.dau) a.push(`Tuần này chưa ai rủ ${N} chơi chung. Gửi con một lời thách đấu cờ caro là vui rồi.`);
+  if (W.game > 60 * 7) a.push(`${N} chơi khá nhiều trên máy. Rủ con ra ngoài một buổi thay vì cấm.`);
+  return a.length ? a : [`${N} đang chơi vui và đều. Không cần làm gì thêm.`];
 }
 
 // ----- Ảnh: giữ trong máy (IndexedDB), gửi lên Drive của ba mẹ khi đã kết nối -----

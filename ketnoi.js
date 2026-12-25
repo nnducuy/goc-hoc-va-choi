@@ -41,7 +41,6 @@ function stream() {
     } else if (e.t === 'medal') { if (lan1(e.kid + d.m)) sys(e, e.kid, `${N(e.kid)} đạt huy chương ${d.n}`, 1); }
     else if (e.t === 'feat') sys(e, e.kid, `${N(e.kid)} ${d.n}`, 1);
     else if (e.t === 'khen') sys(e, e.kid, `${N(e.kid)} khen ${N(d.to)}: ${d.x}`, 1);
-    else if (e.t === 'mrev' && d.ok) { const m = state(e.kid).missions[d.mid]; if (m && lan1('m' + d.mid)) sys(e, e.kid, `${N(e.kid)} hoàn thành thử thách ${m.title}`, 1); }
     else if (e.t === 'famq') { if (lan1('f' + e.kid + d.w)) sys(e, e.kid, `${N(e.kid)} chơi xong Đố cả nhà tuần này`); }
   }
   return ST = { key, items: items.filter(x => !x.gone), tha, phieu };
@@ -202,18 +201,17 @@ function dauHtml() {
 const HOI = ['Hôm nay điều gì làm bạn cười nhiều nhất?', 'Nếu cả nhà được đi chơi một ngày, bạn chọn đi đâu?', 'Món nào trong nhà mình nấu mà bạn thích nhất?', 'Hôm nay ai đã giúp bạn, và giúp việc gì?', 'Nếu có thêm một tiếng mỗi ngày, bạn sẽ làm gì?', 'Bài hát nào bạn đang nghe đi nghe lại?', 'Kể một chuyện hồi nhỏ mà bạn còn nhớ rõ.', 'Bạn muốn học thêm điều gì trong năm nay?', 'Hôm nay bạn thấy mình làm tốt việc gì?', 'Nếu mở một quán, bạn sẽ bán món gì?', 'Điều gì ở người ngồi cạnh bạn làm bạn nể nhất?', 'Con vật nào giống tính bạn nhất? Vì sao?', 'Hôm nay có chuyện gì khó không? Bạn đã xử lý thế nào?', 'Nếu được đổi vai với một người trong nhà một ngày, bạn chọn ai?', 'Bạn thích nhất mùi gì trong nhà mình?', 'Kể tên ba điều làm bạn thấy biết ơn hôm nay.', 'Bộ phim nào bạn muốn cả nhà coi chung?', 'Việc nhà nào bạn thấy vui nhất, việc nào chán nhất?', 'Hôm nay bạn đã tử tế với ai?', 'Nếu chế ra một con robot giúp việc, nó sẽ làm gì đầu tiên?', 'Bạn sợ điều gì mà ít người biết?', 'Chuyến đi nào của nhà mình bạn nhớ nhất?', 'Người bạn nào làm bạn vui nhất gần đây?', 'Bạn muốn nhà mình có thêm thói quen gì?', 'Hôm nay bạn học được điều gì mới?', 'Nếu được nấu bữa tối cuối tuần, bạn nấu món gì?', 'Khi buồn, bạn muốn người khác làm gì cho bạn?', 'Trò chơi nào bạn muốn dạy cho cả nhà?', 'Điều gì bạn muốn cảm ơn mẹ hoặc ba mà chưa nói?', 'Mười năm nữa bạn tưởng tượng mình đang làm gì?', 'Bạn thích buổi sáng hay buổi tối hơn? Vì sao?', 'Món quà nào bạn từng nhận mà nhớ mãi?', 'Hôm nay bạn muốn quên chuyện gì, muốn giữ chuyện gì?', 'Nếu viết một cuốn sách, nó sẽ nói về gì?', 'Bạn tự hào về ai trong nhà tuần này? Vì điều gì?', 'Món nào bạn từng ghét mà giờ ăn được?', 'Nếu nhà mình có thêm một phòng, bạn muốn đó là phòng gì?', 'Câu nói nào của người khác làm bạn thấy vui cả ngày?', 'Bạn muốn bớt dùng điện thoại vào lúc nào?', 'Kể một lần bạn làm sai và đã sửa được.', 'Nơi nào gần nhà mình bạn thích nhất?', 'Nếu nuôi được bất cứ con gì, bạn nuôi con gì?', 'Tuần này bạn mong chờ điều gì nhất?', 'Ai trong nhà hay làm bạn cười nhất?', 'Bạn thấy mình khác năm ngoái ở điểm nào?'];
 const cauHoi = d => HOI[((Math.round(dateOf(d).getTime() / 864e5) % HOI.length) + HOI.length) % HOI.length];
 const traLoi = d => { const o = {}; for (const e of sortEV()) if (e.t === 'dq' && e.d.q === d && !o[e.kid]) o[e.kid] = e.d.x; return o; };
-const KHEN = ['Đã giúp việc nhà', 'Rất kiên nhẫn', 'Tự học không cần nhắc', 'Nói chuyện dễ thương', 'Nấu ăn ngon', 'Đi làm vất vả vì cả nhà', 'Biết nhường nhịn', 'Dám thử việc khó'];
+const KHEN = ['Đã giúp việc nhà', 'Rất kiên nhẫn', 'Làm mọi người cười', 'Nói chuyện dễ thương', 'Nấu ăn ngon', 'Đi làm vất vả vì cả nhà', 'Biết nhường nhịn', 'Dám thử việc khó'];
 const DICH = 40;
 function mucTieu() {
-  const w = monday(ymd()), z = addDays(w, 6), trong = d => d >= w && d <= z, G = { hoc: 0, dq: 0, khen: 0, dau: 0, famq: 0 }, once = new Set();
-  for (const k of ['k', 'p']) for (const [d, D] of Object.entries(state(k).days)) if (trong(d) && Object.keys(D.st).length >= 4) G.hoc += 2;
-  for (const e of EV) { if (!trong(e.d.date)) continue; const key = { dq: 'q' + e.kid + e.d.q, khen: 'k' + e.kid + e.d.date, dend: 'd' + e.d.id, famq: 'f' + e.kid }[e.t]; if (!key || once.has(key)) continue; once.add(key); if (e.t === 'dq') G.dq++; else if (e.t === 'khen') G.khen++; else if (e.t === 'dend') G.dau += 2; else G.famq += 2; }
+  const w = monday(ymd()), z = addDays(w, 6), trong = d => d >= w && d <= z, G = { choi: 0, dq: 0, khen: 0, dau: 0, famq: 0 }, once = new Set();
+  for (const e of EV) { if (!trong(e.d.date)) continue; const key = { dq: 'q' + e.kid + e.d.q, khen: 'k' + e.kid + e.d.date, dend: 'd' + e.d.id, famq: 'f' + e.kid, game: 'g' + e.kid + e.d.date }[e.t]; if (!key || once.has(key)) continue; once.add(key); if (e.t === 'dq') G.dq++; else if (e.t === 'khen') G.khen++; else if (e.t === 'game') G.choi++; else if (e.t === 'dend') G.dau += 2; else G.famq += 2; }
   G.dau = Math.min(10, G.dau); return { w, G, n: Object.values(G).reduce((a, x) => a + x, 0) };
 }
 // Huy chương của ba mẹ, để các con cũng được chúc mừng ba mẹ
 function huyChuongLon(w) {
   const co = new Set(EV.filter(e => e.kid === w && e.t === 'medal').map(e => e.d.m)), dem = (t, f) => new Set(EV.filter(e => e.kid === w && e.t === t).map(f)).size, the = dem('card', e => e.d.id), q = dem('dq', e => e.d.q), kh = dem('khen', e => e.id), fq = dem('famq', e => e.d.w), dau = bangDiem()[w].n;
-  return [['ac1', 'Bài học đầu tiên', the, 1], ['ac20', '20 chuyện đã xem', the, 20], ['ac60', '60 chuyện đã xem', the, 60], ['aq7', '7 ngày trả lời câu hỏi', q, 7], ['aq30', '30 ngày trả lời câu hỏi', q, 30], ['ak10', '10 lời khen trao đi', kh, 10], ['ak50', '50 lời khen trao đi', kh, 50], ['ad5', '5 trận cùng cả nhà', dau, 5], ['ad30', '30 trận cùng cả nhà', dau, 30], ['af4', '4 tuần đố cả nhà', fq, 4]].map(([id, n, v, max]) => ({ id, n, max, v: Math.min(v, max), got: v >= max || co.has(id), moi: v >= max && !co.has(id) }));
+  return [['ac1', 'Chuyện đầu tiên', the, 1], ['ac20', '20 chuyện đã xem', the, 20], ['ac60', '60 chuyện đã xem', the, 60], ['aq7', '7 ngày trả lời câu hỏi', q, 7], ['aq30', '30 ngày trả lời câu hỏi', q, 30], ['ak10', '10 lời khen trao đi', kh, 10], ['ak50', '50 lời khen trao đi', kh, 50], ['ad5', '5 trận cùng cả nhà', dau, 5], ['ad30', '30 trận cùng cả nhà', dau, 30], ['af4', '4 tuần đố cả nhà', fq, 4]].map(([id, n, v, max]) => ({ id, n, max, v: Math.min(v, max), got: v >= max || co.has(id), moi: v >= max && !co.has(id) }));
 }
 function soat() {
   if (!me() || (adult ? !parentOk : unlocked !== kid)) return;
@@ -225,7 +223,7 @@ function ganHtml() {
   const ds = a => NHA.filter(x => a[x]).map(x => `<p class="reply"><b>${h(nameOf(x))}:</b> ${h(a[x])}</p>`).join('');
   return `<section class="note hoi"><b>Câu hỏi hôm nay</b><p class="big">${h(cauHoi(t))}</p>${A[w] ? `${ds(A)}${NHA.some(x => !A[x]) ? `<p>Chờ ${NHA.filter(x => !A[x]).map(x => h(nameOf(x))).join(', ')} trả lời.</p>` : ''}` : `<p>${Object.keys(A).length ? `${NHA.filter(x => A[x]).map(x => h(nameOf(x))).join(', ')} trả lời rồi. ` : ''}Trả lời xong mới thấy câu của mọi người.</p><form data-f="dq" class="form"><label for="dx">Câu trả lời của ${xung(w)}</label><textarea id="dx" rows="2" maxlength="300" required></textarea><button class="btn">Gửi${nho(w) ? ', nhận 1 sao' : ''}</button></form>`}</section>
   <h2>Khen nhau một câu</h2><form data-f="khen" class="form"><div class="chips">${khac().map(x => `<button type="button" class="chip ${CH.to === x ? 'on' : ''}" aria-pressed="${CH.to === x}" data-kt="${x}">${h(nameOf(x))}</button>`).join('')}</div><label for="kx">Khen vì điều gì, càng cụ thể càng vui</label><input id="kx" maxlength="160" required><div class="chips goiy">${KHEN.map(x => `<button type="button" class="chip" data-kx="${x}">${x}</button>`).join('')}</div><button class="btn">Gửi lời khen</button></form>
-  <h2>Mục tiêu chung tuần này</h2><p>${F.goalgift ? `Đủ ${DICH} điểm, cả nhà được: <b>${h(F.goalgift)}</b>.` : `Cả nhà cùng gom ${DICH} điểm.${adult ? ' Đặt một phần thưởng chung ở dưới cho có động lực.' : ' Rủ ba mẹ đặt một phần thưởng chung nha.'}`}</p><div class="bar muc"><i style="width:${Math.min(100, M.n / DICH * 100)}%"></i></div><p><b>${M.n} trên ${DICH} điểm.</b> Con học ${G.hoc}, trả lời câu hỏi ${G.dq}, khen nhau ${G.khen}, thách đấu ${G.dau}, đố cả nhà ${G.famq}.</p>${adult ? `<form data-f="goalgift" class="form"><label for="gx">Phần thưởng chung khi đạt</label><input id="gx" maxlength="80" value="${h(F.goalgift || '')}" placeholder="Cuối tuần cả nhà đi ăn kem"><button class="btn alt">Lưu phần thưởng</button></form>` : ''}
+  <h2>Mục tiêu chung tuần này</h2><p>${F.goalgift ? `Đủ ${DICH} điểm, cả nhà được: <b>${h(F.goalgift)}</b>.` : `Cả nhà cùng gom ${DICH} điểm.${adult ? ' Đặt một phần thưởng chung ở dưới cho có động lực.' : ' Rủ ba mẹ đặt một phần thưởng chung nha.'}`}</p><div class="bar muc"><i style="width:${Math.min(100, M.n / DICH * 100)}%"></i></div><p><b>${M.n} trên ${DICH} điểm.</b> Chơi trò chơi ${G.choi}, trả lời câu hỏi ${G.dq}, khen nhau ${G.khen}, thách đấu ${G.dau}, đố cả nhà ${G.famq}.</p>${adult ? `<form data-f="goalgift" class="form"><label for="gx">Phần thưởng chung khi đạt</label><input id="gx" maxlength="80" value="${h(F.goalgift || '')}" placeholder="Cuối tuần cả nhà đi ăn kem"><button class="btn alt">Lưu phần thưởng</button></form>` : ''}
   ${adult ? `<h2>Huy chương của ${h(nameOf(adult))}</h2><div class="medals">${huyChuongLon(adult).map((m, i) => `<div>${medal(m.got, i)}<b>${m.n}</b><span>${m.got ? 'Đã đạt' : `${m.v}/${m.max}`}</span></div>`).join('')}</div>` : ''}
   ${cu.length ? `<h2>Mấy hôm trước</h2>${cu.map(([d, a]) => `<h3>${dm(d)}: ${h(cauHoi(d))}</h3>${a[w] ? ds(a) : `<p class="muted">${Object.keys(a).map(x => h(nameOf(x))).join(', ')} đã trả lời.</p>`}`).join('')}` : ''}
   <h2>Thông báo trên máy này</h2>${pushHtml()}`;
@@ -262,7 +260,7 @@ V.nha = () => shell(nhaHtml(), 'nha');
 P.nha = nhaHtml;
 const nhaXong = () => { if (!inNha()) return; if (sub === 'chat' && !DU) { anhChat(); docHet(); cuoi(); } };
 after.nha = nhaXong;
-after.parent = () => { photos(); nhaXong(); };
+after.parent = nhaXong;
 const giuCho = () => { const y = scrollY; render(); scrollTo(0, y); };
 // Vẽ lại phần đang xem khi có tin mới, không làm mất chữ đang gõ
 function lamMoi() {
@@ -282,14 +280,10 @@ function nhaTiles() {
 }
 // Những điều ba mẹ nên biết sớm. Ba và mẹ thấy giống nhau.
 function canhBao(k) {
-  const S = state(k), a = [], t = ymd(), N = h(nameOf(k)), D = Object.entries(S.days), hoc = D.filter(([, x]) => Object.keys(x.st).length).map(x => x[0]).sort().pop();
+  const S = state(k), a = [], t = ymd(), N = h(nameOf(k)), D = Object.entries(S.days);
   const buon = D.filter(([d, x]) => d >= addDays(t, -2) && x.mood >= 3).sort().pop(); if (buon) a.push(`${buon[0] === t ? 'Hôm nay' : `Ngày ${dm(buon[0])}`} ${N} ghi là ${FACE[buon[1].mood].toLowerCase()}. Nên dành ít phút nói chuyện riêng.`);
-  if (!hoc) a.push(`${N} chưa bắt đầu học trên web.`); else { const n = Math.round((dateOf(t) - dateOf(hoc)) / 864e5); if (n >= 2) a.push(`${N} đã ${n} ngày chưa học.`); }
-  const kho = spots(k, addDays(t, -30), t).filter(s => s.hard); if (kho.length) a.push(`Còn vướng sau nhiều lần giảng lại: ${kho.slice(0, 3).map(s => h(s.idea)).join(', ')}.`);
-  S.set.exams.filter(e => isDate(e.d) && e.d >= t && e.d <= addDays(t, 3)).forEach(e => a.push(`Kiểm tra ngày ${dm(e.d)}: ${h(topicName(k, e.t))}.`));
   const X = bodyCheck(k); if (X?.zb != null && (X.zb > 1 || X.zb < -2 || X.zc < -2)) a.push('Số đo cơ thể cần chú ý, xem mục Sức khỏe.');
-  const c = todo().filter(x => x.k === k).length; if (c) a.push(`Có ${c} việc chờ duyệt.`);
-  return a.length ? `<ul class="cb">${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>Chưa có gì cần lo.</p>';
+  return a.length ? `<ul class="cb">${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
 }
 
 // ----- Thông báo ra màn hình khóa (Web Push). Nội dung mã hóa ngay trên máy gửi, bộ đồng bộ chỉ chuyển tiếp. -----
@@ -319,7 +313,7 @@ function mays() { const o = {}; for (const e of sortEV()) if (e.t === 'push') o[
 const denGioNgu = k => { const s = state(k).set, t = hm(Date.now()); return s.lock && /^\d\d:\d\d$/.test(s.sleep) && (t >= s.sleep || t < '05:00'); };
 // Sự kiện nào báo cho ai. Không ghi chuyện riêng của con ra màn hình khóa.
 function baoGi(e) {
-  const d = e.d, N = w => nameOf(w), tru = w => NHA.filter(x => x !== w), lon = ['b', 'm'], t = 'Góc học và chơi';
+  const d = e.d, N = w => nameOf(w), tru = w => NHA.filter(x => x !== w), lon = ['b', 'm'], t = 'Góc nhà mình';
   if (e.kid === '*') {
     if (e.t === 'chat') return { to: tru(d.w), t: N(d.w), b: d.x || (d.q ? 'hỏi cả nhà: ' + d.q : d.st != null ? STICKER[d.st]?.[0] : d.ph ? 'gửi một ảnh' : 'gửi một clip'), go: 'chat' };
     if (e.t === 'duel') return { to: [d.b], t: `${N(d.a)} thách đấu!`, b: `Trận ${tenTran(d)}. Vào chơi nha.`, go: 'dau', tag: 'd' + e.id };
@@ -336,12 +330,9 @@ function baoGi(e) {
   if (e.t === 'medal') return { to: tru(e.kid), t: 'Có tin vui!', b: `${n} đạt huy chương ${d.n}.`, go: 'chat' };
   if (e.t === 'feat') return { to: tru(e.kid), t: 'Có tin vui!', b: `${n} ${d.n}.`, go: 'chat' };
   if (e.t === 'khen') return { to: [d.to], t: `${n} khen ${N(d.to)}`, b: d.x, go: 'chat' };
-  if (e.t === 'msub') return { to: lon, t, b: `${n} vừa nộp bài, chờ duyệt.`, go: 'ok' };
-  if (e.t === 'redeem') return { to: lon, t, b: `${n} muốn đổi sao lấy quà.`, go: 'ok' };
-  if (e.t === 'mrev') return { to: [e.kid], t, b: d.ok ? 'Bài con nộp được duyệt rồi!' : 'Ba mẹ nhờ con làm lại một chút.', go: 'quest' };
-  if (e.t === 'mnew' && d.by === 'parent') return { to: [e.kid], t, b: `Có bài mới: ${d.title}`, go: 'quest' };
+  if (e.t === 'redeem') return { to: lon, t, b: `${n} muốn đổi sao lấy quà.`, go: 'now' };
   if (e.t === 'session' && d.mood >= 3) return { to: lon, t, b: `${n} vừa viết nhật ký, ba mẹ vào xem nha.`, go: 'now' };
-  if (e.t === 'set' && d.v?.forgot) return { to: lon, t, b: `${n} quên mã, vào mục Duyệt giúp nha.`, go: 'ok' };
+  if (e.t === 'set' && d.v?.forgot) return { to: lon, t, b: `${n} quên mã, vào giúp con nha.`, go: 'now' };
   return null;
 }
 async function guiBao(L) { // L: [[máy, nội dung]]
@@ -363,7 +354,7 @@ function pushHtml() {
   const m = mayNay(), ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
   if (!NET().api) return '<p>Cần kết nối các máy trong nhà trước.</p>';
   if (!('PushManager' in window && 'Notification' in window)) return `<p>${ios ? 'Muốn nhận thông báo thì thêm trang này vào màn hình chính (nút Chia sẻ, Thêm vào MH chính), rồi mở từ biểu tượng đó.' : 'Trình duyệt này chưa hỗ trợ thông báo.'}</p>`;
-  if (Notification.permission === 'denied') return '<p>Máy này đang chặn thông báo. Mở Cài đặt của máy, mục Thông báo, tìm Góc học rồi cho phép.</p>';
+  if (Notification.permission === 'denied') return '<p>Máy này đang chặn thông báo. Mở Cài đặt của máy, mục Thông báo, tìm Nhà mình rồi cho phép.</p>';
   return m && Notification.permission === 'granted' ? `<p>Máy này đang nhận thông báo cho <b>${h(nameOf(m.w))}</b>.${pushMsg ? ` ${h(pushMsg)}` : ''}</p><p class="row"><button class="btn alt" data-a="pthu">Gửi thử</button>${m.w !== me() ? `<button class="btn alt" data-a="pbat">Đổi sang ${h(nameOf(me()))}</button>` : ''}<button class="x" data-a="ptat">Tắt</button></p>` : `<p>Có tin nhắn, thách đấu hay thành tích mới thì máy này sẽ báo, kể cả khi không mở app. Máy của con không báo sau giờ ngủ.</p><button class="btn" data-a="pbat">Bật thông báo cho ${h(nameOf(me()))}</button>`;
 }
 async function batBao() {
@@ -379,7 +370,7 @@ async function batBao() {
 }
 async function thuBao() {
   const m = mayNay(); if (!m) return;
-  try { const r = await guiBao([[m, { t: 'Góc học và chơi', b: 'Thông báo đã chạy trên máy này!', go: 'chat' }]]); pushMsg = r[0] >= 200 && r[0] < 300 ? 'Đã gửi thử, chờ vài giây sẽ thấy.' : `Gửi thử chưa được (mã lỗi ${r[0]}).`; }
+  try { const r = await guiBao([[m, { t: 'Góc nhà mình', b: 'Thông báo đã chạy trên máy này!', go: 'chat' }]]); pushMsg = r[0] >= 200 && r[0] < 300 ? 'Đã gửi thử, chờ vài giây sẽ thấy.' : `Gửi thử chưa được (mã lỗi ${r[0]}).`; }
   catch (x) { pushMsg = x.message === 'Yêu cầu không hợp lệ' ? 'Còn một bước: ba cập nhật bộ đồng bộ Google thì thông báo mới chạy.' : 'Gửi thử chưa được: ' + x.message; }
 }
 // Mở đúng chỗ khi chạm vào thông báo, sau khi đã nhập mã
@@ -387,7 +378,7 @@ function vao() {
   baoSuKien();
   const g = want; want = null; if (!g) return adult ? render() : go('home');
   if (['chat', 'dau', 'gan', 'di'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
-  if (adult) { if (P[g]) tab = g; return go('parent'); } return go(g === 'quest' ? 'quest' : 'home');
+  if (adult) { if (P[g]) tab = g; return go('parent'); } return go('home');
 }
 want = /^\w{2,8}$/.exec(new URLSearchParams(location.search).get('di') || '')?.[0] || null; if (want) history.replaceState(null, '', location.pathname);
 navigator.serviceWorker?.addEventListener('message', e => { if (!e.data?.di) return; want = String(e.data.di); if (adult ? parentOk : kid && unlocked === kid && !['quiz', 'teach', 'card', 'fam', 'game'].includes(view)) vao(); });
@@ -401,8 +392,8 @@ addEventListener('kkpp-data', e => {
   const L = e.detail || []; if (L.length && inNha()) nong = Date.now();
   soat(); lamMoi();
   const bd = document.querySelector('.bdg'); if (bd) bd.innerHTML = huyHieu();
-  // Đang học thì không làm con phân tâm, chỉ hiện số ở mục Cả nhà
-  if (inNha() || !me() || (adult ? !parentOk : unlocked !== kid) || ['quiz', 'teach', 'card', 'fam', 'skill', 'game', 'lock', 'body', 'diary', 'who', 'join'].includes(view)) return;
+  // Đang chơi, đang nghe chuyện thì không làm phiền, chỉ hiện số ở mục Cả nhà
+  if (inNha() || !me() || (adult ? !parentOk : unlocked !== kid) || ['quiz', 'teach', 'card', 'fam', 'game', 'lock', 'diary', 'who', 'join'].includes(view)) return;
   const n = L.filter(x => Date.now() - x.ts < 6e5).map(baoGi).filter(x => x?.to.includes(me())).pop(); if (n) toast(`${n.t}${/[?!]$/.test(n.t) ? '' : ':'} ${String(n.b).slice(0, 90)}`);
 });
 addEventListener('kkpp-up', () => { if (inNha() && sub === 'chat' && !DU) veStream(); });

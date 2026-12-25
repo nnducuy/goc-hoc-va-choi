@@ -4,12 +4,12 @@ const fmt = s => h(s).replace(/\{(\w+)\/(\w+)\}/g, '<span class="fr"><i>$1</i><i
 const el = (root, q) => root.querySelector(q);
 const GAMES = {
   rubik: {
-    n: 'Bấm giờ rubik', d: 'Xáo theo công thức, bấm giờ và phá kỷ lục của chính mình',
+    n: 'Bấm giờ rubik', d: 'Xáo, bấm giờ, coi hôm nay tay nhanh cỡ nào',
     run(root, kid, end) {
       let t0 = 0, raf = 0, times = [];
       const scr = () => { const f = 'RLUDFB', o = []; while (o.length < 20) { const m = pick([...f]), l = o.at(-1)?.[0], l2 = o.at(-2)?.[0]; if (m === l || (m === l2 && 'RL UD FB'.split(' ').some(p => p.includes(m) && p.includes(l)))) continue; o.push(m + pick(['', "'", '2'])); } return o.join(' '); };
       root.innerHTML = `<p class="big scram"></p><button class="timer" id="rk"><b>0,00</b><span>Chạm để bắt đầu, chạm lại khi giải xong</span></button><p class="res" aria-live="polite"></p><p class="muted">Đọc: R phải, L trái, U trên, D dưới, F trước, B sau. Dấu ' là xoay ngược, số 2 là xoay hai lần.</p>`;
-      const sh = x => x.toFixed(2).replace('.', ','), b = el(root, '#rk'), out = el(root, '#rk b'), s = el(root, '.scram'), S = state(kid);
+      const sh = x => x.toFixed(2).replace('.', ','), b = el(root, '#rk'), out = el(root, '#rk b'), s = el(root, '.scram');
       s.textContent = scr();
       const tick = () => { out.textContent = sh((performance.now() - t0) / 1000); raf = requestAnimationFrame(tick); };
       b.onclick = () => {
@@ -17,36 +17,15 @@ const GAMES = {
         const v = +((performance.now() - t0) / 1000).toFixed(2); cancelAnimationFrame(raf); t0 = 0; b.classList.remove('on');
         if (v < 3) { out.textContent = '0,00'; el(root, '.res').textContent = 'Nhanh quá, chắc là chạm nhầm. Lượt này không tính.'; return; }
         times.push(v); out.textContent = sh(v); s.textContent = scr();
-        const best = Math.min(S.best.rubik ?? 1e9, ...times), last5 = times.slice(-5), avg = last5.reduce((a, x) => a + x, 0) / last5.length;
+        const best = Math.min(kyLuc(kid, 'rubik') ?? 1e9, ...times), last5 = times.slice(-5), avg = last5.reduce((a, x) => a + x, 0) / last5.length;
         el(root, '.res').textContent = `Lượt này ${sh(v)} giây. Trung bình ${last5.length} lượt gần nhất ${sh(avg)}. Kỷ lục ${sh(best)} giây.`;
         end({ best: v, low: true });
       };
       return () => cancelAnimationFrame(raf);
     },
   },
-  sut: {
-    n: 'Sút phạt đền', d: 'Tính nhanh để sút vào góc trống, 10 lượt sút',
-    run(root, kid, end) {
-      let i = 0, goal = 0, lock = false, to = 0;
-      const tp = openTopics(kid, 'toan').filter(t => GEN[t]);
-      const next = () => {
-        if (i >= 10) { root.innerHTML = `<p class="big">Hết giờ! ${goal} trên 10 bàn thắng</p><button class="btn" id="again">Đá lại</button>`; end({ best: goal }); el(root, '#again').onclick = () => { i = goal = 0; next(); }; return; }
-        const q = GEN[pick(tp)](), op = shuffle([q.a, ...q.w]), at = op.indexOf(q.a);
-        root.innerHTML = `<p class="big">${fmt(q.q)}</p><div class="goal">${op.map((o, k) => `<button data-k="${k}" class="g${k}">${fmt(o)}</button>`).join('')}<div class="keeper"></div><div class="ball"></div></div><p class="res" aria-live="polite">Lượt ${i + 1} trên 10, đã ghi ${goal} bàn</p>`;
-        lock = false;
-        root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-          if (lock) return; lock = true; const k = +b.dataset.k, ok = k === at;
-          el(root, '.ball').classList.add('to' + k); el(root, '.keeper').classList.add('to' + (ok ? (k + 1) % 4 : k));
-          if (ok) goal++; i++; b.classList.add(ok ? 'yes' : 'no'); if (!ok) el(root, `[data-k="${at}"]`).classList.add('yes');
-          el(root, '.res').innerHTML = (ok ? 'Vào! ' : 'Thủ môn bắt được. ') + fmt(q.ex);
-          to = setTimeout(next, ok ? 1500 : 3500);
-        });
-      };
-      next(); return () => clearTimeout(to);
-    },
-  },
   robot: {
-    n: 'Lập trình robot', d: 'Xếp lệnh đưa robot tới cục pin, càng ít lệnh càng giỏi',
+    n: 'Cứu pin robot', d: 'Robot sắp hết pin, chỉ đường cho nó tới cục sạc',
     run(root, kid, end) {
       let lv = 1, G, cmd = [], to = 0; const N = 5, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
       const solve = g => { const Q = [[g.x, g.y, g.r, 0]], seen = new Set([[g.x, g.y, g.r].join()]); while (Q.length) { const [x, y, r, n] = Q.shift(); if (x === g.tx && y === g.ty) return n; for (const [a, b, c] of [[x + DX[r], y + DY[r], r], [x, y, (r + 1) % 4], [x, y, (r + 3) % 4]]) { if (a < 0 || b < 0 || a >= N || b >= N || g.w.has(a + ',' + b)) continue; const k = [a, b, c].join(); if (!seen.has(k)) { seen.add(k); Q.push([a, b, c, n + 1]); } } } return 0; };
@@ -70,11 +49,11 @@ const GAMES = {
     },
   },
   the: {
-    n: 'Lật thẻ squishy', d: 'Ghép từ tiếng Anh với nghĩa, luyện trí nhớ',
+    n: 'Lật thẻ squishy', d: 'Lật tìm hai thẻ là một cặp, một bên tiếng Anh một bên tiếng Việt',
     run(root, kid, end) {
       let open = [], hit = 0, turn = 0, to = 0;
       const start = () => {
-        const V = shuffle(UNITS[kid].filter(u => isOpen(kid, u.id)).flatMap(u => u.v)).slice(0, 6), C = shuffle(V.flatMap(([a, b], i) => [[a, i], [b, i]]));
+        const V = shuffle(UNITS[lop(kid)].filter(u => isOpen(lop(kid), u.id)).flatMap(u => u.v)).slice(0, 6), C = shuffle(V.flatMap(([a, b], i) => [[a, i], [b, i]]));
         open = []; hit = turn = 0;
         root.innerHTML = `<div class="cards">${C.map(([t, i], k) => `<button data-i="${i}" aria-label="Thẻ ${k + 1}"><span>${squishy(k)}</span><b hidden>${h(t)}</b></button>`).join('')}</div><p class="res" aria-live="polite">Tìm 6 cặp từ và nghĩa</p>`;
         root.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
@@ -88,12 +67,12 @@ const GAMES = {
     },
   },
   tho: {
-    n: 'Bóp squishy thở chậm', d: 'Hai phút thả lỏng khi mệt hoặc bực, lúc nào cũng mở', free: true,
+    n: 'Bóp squishy thở chậm', d: 'Hai phút thả lỏng khi mệt hoặc bực', free: true,
     run(root) {
       let t = 0, i = R(0, 11); root.innerHTML = `<button class="puff" aria-label="Bóp squishy"></button><p class="big" aria-live="polite"></p><p class="muted">Chạm để bóp. Hít vào khi squishy phồng lên, thở ra khi xẹp xuống.</p>`;
       const b = el(root, '.puff'), m = el(root, '.big'); b.innerHTML = squishy(i);
       b.onclick = () => { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 220); };
-      const step = () => { const s = t % 12; if (s === 0) { b.classList.add('in'); m.textContent = 'Hít vào...'; } if (s === 4) m.textContent = 'Giữ nhẹ...'; if (s === 6) { b.classList.remove('in'); m.textContent = 'Thở ra thật chậm...'; } if (t === 120) { m.textContent = 'Xong hai phút. Con thấy nhẹ hơn chưa?'; clearInterval(iv); } t++; };
+      const step = () => { const s = t % 12; if (s === 0) { b.classList.add('in'); m.textContent = 'Hít vào...'; } if (s === 4) m.textContent = 'Giữ nhẹ...'; if (s === 6) { b.classList.remove('in'); m.textContent = 'Thở ra thật chậm...'; } if (t === 120) { m.textContent = 'Xong hai phút. Thấy nhẹ hơn chưa?'; clearInterval(iv); } t++; };
       const iv = setInterval(step, 1000); step(); return () => clearInterval(iv);
     },
   },
