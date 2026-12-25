@@ -212,7 +212,7 @@ V.move = () => `<div class="end">${kid === 'k' ? robot(state(kid).stage) : squis
 V.diary = () => `<div class="lesson"><button class="x" data-go="home">Thoát</button><h1>Hôm nay con thấy sao?</h1><p>Ba mẹ đọc được chỗ này. Không muốn viết thì chọn khuôn mặt thôi cũng được.</p><div class="moods">${FACE.map((n, i) => `<button data-mood="${i}" aria-pressed="${arg?.m === i}">${face(i)}<span>${n}</span></button>`).join('')}</div><label for="dn">Kể thêm nếu con muốn</label><textarea id="dn" rows="4" maxlength="500">${h(arg?.t || '')}</textarea><button class="btn" data-a="diaried">Lưu lại</button></div>`;
 
 const gameLeft = () => kid ? Math.max(0, state(kid).set.choiMin * 60 - today().game) : Infinity;
-V.game = () => `<div class="play"><header><button class="x" data-a="nghi">Nghỉ chơi</button><b>${GAMES[arg].n}</b><span></span></header><div id="stage"></div><div id="kl"></div></div>`;
+V.game = () => `<div class="play"><header><button class="x" data-a="nghi">${typeof BAITAP === "object" && BAITAP[arg] ? "Nghỉ tập" : "Nghỉ chơi"}</button><b>${GAMES[arg].n}</b><span></span></header><div id="stage"></div><div id="kl"></div></div>`;
 after.game = () => {
   const G = GAMES[arg], g = arg, left = gameLeft(), w = kid || adult, bang = () => { document.getElementById('kl').innerHTML = bangNha(g, w, best) + hoiTro(g, w); }; let t0 = Date.now(), nghi = 0; let saved = false, best = null; const thap = THAP.includes(g);
   const stop = G.run(document.getElementById('stage'), w, r => { best = best == null ? r.best : thap ? Math.min(best, r.best) : Math.max(best, r.best); bang(); });
@@ -321,7 +321,7 @@ document.addEventListener('click', async e => {
     case 'ra': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Chạm lần nữa để thoát'; return; } return dangXuat();
     case 'forgot': if (!state(kid).set.forgot) emit(kid, 'set', { v: { forgot: 1 } }); K.msg = 'Đã báo ba mẹ. Nhờ ba hoặc mẹ vào mục Hôm nay, bấm xóa mã cũ rồi con tạo mã mới.'; return render();
     case 'quit': return go(Q.ve || 'more');
-    case 'nghi': if (kid) return go('play'); sub = 'dau'; DU = null; tab = 'nha'; return go('parent');
+    case 'nghi': if (kid) return go('play'); if (laLao(adult) && BAITAP[arg]) { tab = 'khoe'; return go('parent'); } sub = 'dau'; DU = null; tab = 'nha'; return go('parent');
     case 'say': return say(Q.qs[Q.i].sp);
     case 'next': Q.i++; Q.ans = null; Q.t = Date.now(); if (Q.i >= Q.qs.length) return finish(); render(); return scrollTo(0, 0);
     case 'teach': return startTeach();

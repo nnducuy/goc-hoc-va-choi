@@ -65,6 +65,11 @@ kh8|Lươn um nước cốt dừa|||t:Lươn=170g,r:Sả, r:Nghệ, r:Ngò gai, 
 kh9|Ếch xào sả ớt|||t:Ếch làm sẵn=200g,r:Sả, r:Ớt, r:Tỏi||Xương ếch nhỏ dễ hóc, đừng cho bé ăn. Bé ăn trứng gà hấp thay
 kh10|Trứng dồn khổ qua hấp||khoqua|t:Trứng gà=1.3c,t:Thịt nạc bằm=60g,r:Khổ qua=90g,k:Nấm mèo=2g|Cắt khổ qua khoanh dày, bỏ ruột; Trộn trứng, thịt, nấm mèo rồi đổ vô từng khoanh; Hấp 25 phút tới khi trứng chín hẳn|Chỉ lấy phần nhân trứng thịt, cắt nhỏ
 `),
+  // Món mắm: một nồi đủ đạm, đủ rau, nên khỏi thêm món xào và canh. Mắm mặn nên hai tuần mới gợi ý một lần.
+  ...doc('mam', `
+mam1|Mắm kho, bông súng, rau sống||rausong,bongsung,catim|k:Mắm cá linh hoặc cá sặc=30g,t:Cá lóc=130g,t:Thịt ba rọi=45g,t:Tôm thẻ=50g,r:Cà tím=60g,r:Bông súng=90g,r:Rau sống=100g,r:Sả, r:Ớt||Mắm mặn, đừng cho bé ăn. Lấy cá, tôm luộc riêng trước khi bỏ vô mắm, gỡ sạch xương, bằm nhuyễn, trộn cơm nát với cà tím hấp mềm
+mam2|Lẩu mắm||rausong,catim|k:Mắm cá linh hoặc cá sặc=35g,t:Cá lóc=100g,t:Cá hú cắt khoanh=60g,t:Thịt ba rọi=40g,t:Tôm thẻ=50g,r:Cà tím=60g,r:Rau nhúng đủ loại=220g,r:Khổ qua=30g,r:Sả, r:Ớt, k:Nước dừa tươi=0.25c, k:Bún||Nước lẩu mặn, đừng cho bé ăn. Lấy cá, tôm luộc riêng, gỡ sạch xương, bằm nhuyễn, trộn cơm nát với rau luộc mềm bằm nhỏ
+`),
   // Bò, mực, cá biển: bữa đổi món. Ai không ăn thì có món riêng.
   ...doc('doi', `
 bo2|Bò kho||carot|t:Bắp bò hoặc nạm=125g,r:Cà rốt=90g,r:Sả, k:Gói gia vị bò kho||Lấy bò hầm nhừ xé thật nhỏ với cà rốt tán, phần chưa nêm
@@ -174,4 +179,4 @@ Nhãn|6-8|150|Trơn dễ hóc: gỡ thịt khỏi hột, xé thật nhỏ
 Bơ|5-8|120|Dầm với chút sữa, bé rất dễ ăn`.split('\n').map(l => { const [n, th, q, be] = l.split('|'), [a, b] = th.split('-').map(Number), thang = []; for (let i = a; ; i = i % 12 + 1) { thang.push(i); if (i === b) break; } return { n, thang, q: +q, be }; });
 const PHU = ['Sữa chua không đường với chuối dầm', 'Khoai lang hấp tán mềm', 'Bánh mì mềm xé nhỏ với trứng chín kỹ', 'Đu đủ chín cắt nhỏ', 'Bí đỏ hấp dầm sữa', 'Cháo loãng với lòng đỏ trứng chín', 'Đậu hũ non hấp dầm trái cây'];
 // Đạm (gam) trong 100 gam mua về, đã trừ xương, vỏ. Loại đếm theo cái thì tính một cái. Số làm tròn để ước lượng, không phải số đo.
-const DAM = [[/^Trứng gà/, 6.5], [/^Đậu hũ/, 11], [/phi lê/, 18], [/^Chả cá/, 15], [/^Cá linh$/, 14], [/^Cá rô( đồng)?$/, 8], [/^Cá ngừ/, 20], [/^Lươn/, 12], [/^Ếch/, 11], [/^Cá thu/, 17], [/^(Đầu|Khúc đuôi)/, 8], [/^Cá /, 10.5], [/^Tôm|^Tép/, 12], [/^Mực/, 14], [/^Cua/, 5], [/^Sườn/, 11], [/^(Gà|Đùi gà)/, 11.5], [/^Thịt cốt lết/, 16], [/^Mì căn/, 20], [/^(Thịt|Bắp bò)/, 19.5]];
+const DAM = [[/^Trứng gà/, 6.5], [/^Đậu hũ/, 11], [/phi lê/, 18], [/^Chả cá/, 15], [/^Cá linh$/, 14], [/^Cá rô( đồng)?$/, 8], [/^Cá ngừ/, 20], [/^Lươn/, 12], [/^Ếch/, 11], [/^Cá thu/, 17], [/^(Đầu|Khúc đuôi)/, 8], [/^Cá /, 10.5], [/^Tôm|^Tép/, 12], [/^Mực/, 14], [/^Cua/, 5], [/^Sườn/, 11], [/^Thịt ba rọi/, 15], [/^(Gà|Đùi gà)/, 11.5], [/^Thịt cốt lết/, 16], [/^Mì căn/, 20], [/^(Thịt|Bắp bò)/, 19.5]];
