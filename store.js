@@ -34,7 +34,7 @@ const coGhe = D => !!(Object.keys(D.st).length || Object.keys(D.choi).length || 
 // Gộp sự kiện thành trạng thái hiện tại của một bé
 function state(kid) {
   if (CACHE[kid]) return CACHE[kid];
-  const S = { days: {}, topics: {}, box: {}, redeems: {}, gifts: {}, helps: {}, thi: [], tinh: {}, choi: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, van: 0, khen: 0, dau: 0, hoi: 0 };
+  const S = { days: {}, topics: {}, box: {}, redeems: {}, gifts: {}, helps: {}, thi: [], tinh: {}, choi: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { sleep: '21:30' } : {}), rewards: (REWARDS[kid] || []).map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, van: 0, khen: 0, dau: 0, hoi: 0 };
   const day = d => S.days[d] ??= { st: {}, sec: 0, c: 0, n: 0, sub: {}, top: {}, choi: {}, mood: null, note: '', game: 0 };
   const give = (d, n) => { S.earned += n; };
   for (const e of [...EV].sort((a, b) => a.ts - b.ts)) {
@@ -87,7 +87,7 @@ function state(kid) {
   return CACHE[kid] = S;
 }
 const family = () => EV.filter(e => e.kid === '*' && e.t === 'fam').sort((a, b) => a.ts - b.ts).reduce((o, e) => ({ ...o, ...e.d.v }), {});
-const nameOf = k => family()['name_' + k] || KKPP.names[k] || { b: 'Ba', m: 'Mẹ' }[k];
+const nameOf = k => family()['name_' + k] || KKPP.names[k] || { b: 'Ba', m: 'Mẹ', o: 'Ông nội', n: 'Bà nội' }[k];
 // Huy chương: [mã, tên, giá trị hiện tại, mốc, có quà thật]
 function medals(S) {
   const loai = Object.keys(S.choi).length;

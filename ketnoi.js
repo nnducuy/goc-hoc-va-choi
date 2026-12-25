@@ -3,10 +3,10 @@
 const me = () => adult || kid;
 const nho = w => w === 'k' || w === 'p';
 const nho2 = w => NHA.includes(w);
-const xung = w => nho(w) ? 'con' : 'mình';
-const NHA = ['b', 'm', 'k', 'p'];
+const xung = w => nho(w) ? 'con' : { o: 'ông', n: 'bà' }[w] || 'mình';
+const NHA = ['b', 'm', 'k', 'p']; // ông (o), bà (n) được thêm khi đã tạo mã, xem capNha
 const khac = () => NHA.filter(x => x !== me());
-const ava = w => w === 'k' ? robot(12, 'av') : squishy({ p: 4, b: 6, m: 0 }[w] ?? 3, 'vui', 'av');
+const ava = w => w === 'k' ? robot(12, 'av') : squishy({ p: 4, b: 6, m: 0, o: 7, n: 2 }[w] ?? 3, 'vui', 'av');
 const sortEV = () => [...EV].sort((a, b) => a.ts - b.ts);
 const hm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const inNha = () => view === 'nha' || (view === 'parent' && parentOk && tab === 'nha');
@@ -39,7 +39,7 @@ function stream() {
       else if (e.t === 'chot') { if (d.v) sys(e, d.w, `${N(d.w)} chốt cả nhà cùng đi: ${d.t}`, 1); }
       else if (e.t === 'kich') { if (lan1('k' + d.date)) sys(e, d.w, `Cả nhà vừa diễn một màn kịch tiếng Anh`, 1); }
       else if (e.t === 'goal') { if (lan1('g' + d.w)) sys(e, null, 'Cả nhà đạt mục tiêu chung của tuần!', 1); }
-      else if (e.t === 'fam') for (const x of ['b', 'm']) if (d.v?.['pin_' + x]) sys(e, x, `${N(x)} vừa đặt mã riêng`);
+      else if (e.t === 'fam') for (const x of ['b', 'm', 'o', 'n']) if (d.v?.['pin_' + x]) sys(e, x, `${N(x)} vừa đặt mã riêng`);
     } else if (e.t === 'medal') { if (lan1(e.kid + d.m)) sys(e, e.kid, `${N(e.kid)} đạt huy chương ${d.n}`, 1); }
     else if (e.t === 'feat') sys(e, e.kid, `${N(e.kid)} ${d.n}`, 1);
     else if (e.t === 'khen') sys(e, e.kid, `${N(e.kid)} khen ${N(d.to)}: ${d.x}`, 1);
@@ -274,7 +274,7 @@ function diHtml() {
 // ----- Khung chung -----
 function nhaHtml() {
   if (DU) return duelHtml(); const c = choMinh().length;
-  return `<div class="tabs small ba">${[['chat', 'Trò chuyện'], ['dau', `Chơi và thách đấu${c ? ` (${c})` : ''}`], ['gan', 'Gắn kết'], ['di', 'Đi chơi']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${sub === k}">${n}</button>`).join('')}</div>${sub === 'chat' ? chatHtml() : sub === 'dau' ? dauHtml() : sub === 'di' ? diHtml() : ganHtml()}`;
+  return `<div class="tabs small ba">${[['chat', 'Trò chuyện'], ['dau', `Chơi và thách đấu${c ? ` (${c})` : ''}`], ['gan', 'Gắn kết'], ...(me() === 'n' ? [] : [['com', 'Cơm nhà']]), ['di', 'Đi chơi']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${sub === k}">${n}</button>`).join('')}</div>${sub === 'chat' ? chatHtml() : sub === 'dau' ? dauHtml() : sub === 'di' ? diHtml() : sub === 'com' ? comNha() : ganHtml()}`;
 }
 V.nha = () => shell(nhaHtml(), 'nha');
 P.nha = nhaHtml;
@@ -343,9 +343,11 @@ function baoGi(e) {
     if (e.t === 'skmoi') return { to: NHA, t: 'Cuối tuần đi đâu?', b: `${d.x}${d.ids.length > 1 ? ` và ${d.ids.length - 1} chỗ khác` : ''}`, go: 'di' };
     if (e.t === 'chot') return d.v ? { to: tru(d.w), t: 'Cả nhà sắp đi chơi!', b: d.t, go: 'di' } : null;
     if (e.t === 'goal') return { to: NHA, t, b: 'Cả nhà đạt mục tiêu chung của tuần!', go: 'gan' };
-    if (e.t === 'fam') for (const x of lon) if (d.v?.['pin_' + x]) return { to: lon.filter(y => y !== x), t, b: `${N(x)} vừa đặt mã riêng.`, go: 'chat' };
+    if (e.t === 'fam') for (const x of [...lon, 'o', 'n']) if (d.v?.['pin_' + x]) return { to: lon.filter(y => y !== x), t, b: `${N(x)} vừa đặt mã riêng.`, go: 'chat' };
+    if (e.t === 'them') return d.v && d.w !== 'n' && NHA.includes('n') ? { to: ['n'], t: `${N(d.w)} đang thèm`, b: MONID[d.id]?.n || '', go: 'now', tag: 'them' } : null;
     return null;
   }
+  if (laLao(e.kid)) { const x = baoLao(e); if (x) return x; }
   const n = N(e.kid);
   if (e.t === 'medal') return { to: tru(e.kid), t: 'Có tin vui!', b: `${n} đạt huy chương ${d.n}.`, go: 'chat' };
   if (e.t === 'feat') return { to: tru(e.kid), t: 'Có tin vui!', b: `${n} ${d.n}.`, go: 'chat' };
@@ -399,7 +401,7 @@ async function thuBao() {
 function vao() {
   baoSuKien();
   const g = want; want = null; if (!g) return adult ? render() : go('home');
-  if (['chat', 'dau', 'gan', 'di'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
+  if (['chat', 'dau', 'gan', 'di', 'com'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
   if (adult) { if (P[g]) tab = g; return go('parent'); } return go('home');
 }
 want = /^\w{2,8}$/.exec(new URLSearchParams(location.search).get('di') || '')?.[0] || null; if (want) history.replaceState(null, '', location.pathname);
