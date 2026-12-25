@@ -30,7 +30,7 @@ function batDauXem(w) { XEM = { w, ls: { out: [], ph: [], thido: null, xao: {}, 
 const DEF = { sleep: '21:45', lock: true, choiMin: 45, topics: {}, rewards: null, note: '' };
 
 // Ngày có ghé chơi, nghe chuyện, trả lời hay thách đấu gì đó
-const coGhe = D => !!(Object.keys(D.st).length || Object.keys(D.choi).length || D.cards || D.hoi || D.dau);
+const coGhe = D => !!(Object.keys(D.st).length || Object.keys(D.choi).length || D.cards || D.hoi || D.dau || D.anh);
 // Gộp sự kiện thành trạng thái hiện tại của một bé
 function state(kid) {
   if (CACHE[kid]) return CACHE[kid];
@@ -76,6 +76,8 @@ function state(kid) {
     else if (e.t === 'dq') { if (!D.hoi) { D.hoi = 1; S.hoi++; give(d.date, 1); } }
     else if (e.t === 'khen') { S.khen++; if (!D.khen) { D.khen = 1; give(d.date, 1); } }
     else if (e.t === 'dplay') { S.dau++; D.dau = (D.dau || 0) + 1; if (D.dau <= 2) give(d.date, 3); }
+    // Tiếng Anh: đủ số phút trong ngày thì được 10 sao, chưa đủ thì được theo phần đã làm
+    else if (e.t === 'anh') { if (d.k === 'kq') { const g = (+S.set.anhMin || 15) * 60, sao = s => s >= g ? 10 : Math.floor(s / g * 5), cu = D.anh || 0; D.anh = cu + (d.sec || 0); give(d.date, sao(D.anh) - sao(cu)); } }
     else if (e.t === 'set') Object.assign(S.set, d.v);
   }
   S.active = Object.values(S.days).filter(coGhe).length;
@@ -91,10 +93,10 @@ function medals(S) {
   const loai = Object.keys(S.choi).length;
   return [
     ['g1', 'Ván đầu tiên', S.van, 1], ['g30', '30 ván vui', S.van, 30, 1], ['g100', '100 ván vui', S.van, 100, 1], ['g300', '300 ván vui', S.van, 300, 1],
-    ['l5', 'Thử 5 trò', loai, 5], ['l11', 'Thử hết các trò', loai, 11, 1], ['e7', '7 ngày ghé nhà', S.active, 7], ['e30', '30 ngày ghé nhà', S.active, 30, 1], ['e100', '100 ngày ghé nhà', S.active, 100, 1],
+    ['l5', 'Thử 5 trò', loai, 5], ['l11', 'Thử 11 trò', loai, 11, 1], ['e7', '7 ngày ghé nhà', S.active, 7], ['e30', '30 ngày ghé nhà', S.active, 30, 1], ['e100', '100 ngày ghé nhà', S.active, 100, 1],
     ['t8', '8 tình huống', Object.keys(S.tinh).length, 8], ['t24', '24 tình huống', Object.keys(S.tinh).length, 24, 1],
     ['h10', '10 chuyện hay', Object.keys(S.cards).length, 10], ['h50', '50 chuyện hay', Object.keys(S.cards).length, 50, 1], ['n8', '8 tuần đố cả nhà', Object.keys(S.fam).length, 8, 1],
-    ['v5', '5 trận cùng cả nhà', S.dau, 5], ['v30', '30 trận cùng cả nhà', S.dau, 30, 1], ['l10', '10 lời khen trao đi', S.khen, 10, 1], ['a14', '14 ngày trả lời câu hỏi', S.hoi, 14, 1],
+    ['v5', '5 trận cùng cả nhà', S.dau, 5], ['v30', '30 trận cùng cả nhà', S.dau, 30, 1], ['l10', '10 lời khen trao đi', S.khen, 10, 1], ['a14', '14 ngày trả lời câu hỏi', S.hoi, 14, 1], ...huyAnh(S._k),
   ].map(([id, n, v, max, gift]) => ({ id, n, v: Math.min(v, max), max, gift, got: v >= max || EV.some(e => e.t === 'medal' && e.kid === S._k && e.d.m === id) }));
 }
 function medalsOf(kid) { const S = state(kid); S._k = kid; return medals(S); }
@@ -107,18 +109,18 @@ function awardNew(kid) {
 }
 
 function report(kid, from, len = 7) {
-  const S = state(kid), days = [...Array(len)].map((_, i) => addDays(from, i)), W = { from, days: [], c: 0, n: 0, sub: {}, top: {}, choi: {}, moods: [], notes: [], active: 0, game: 0, dau: 0 };
+  const S = state(kid), days = [...Array(len)].map((_, i) => addDays(from, i)), W = { from, days: [], c: 0, n: 0, sub: {}, top: {}, choi: {}, moods: [], notes: [], active: 0, game: 0, dau: 0, anh: 0 };
   for (const d of days) {
     const D = S.days[d]; W.days.push({ d, min: D ? Math.round(D.game / 60) : 0 });
     if (!D) continue;
-    W.c += D.c; W.n += D.n; W.game += D.game / 60; W.dau += D.dau || 0;
+    W.c += D.c; W.n += D.n; W.game += D.game / 60; W.anh += (D.anh || 0) / 60; W.dau += D.dau || 0;
     if (coGhe(D)) W.active++;
     for (const [src, dst] of [[D.sub, W.sub], [D.top, W.top]]) for (const k in src) { const a = dst[k] ??= [0, 0]; a[0] += src[k][0]; a[1] += src[k][1]; }
     for (const g in D.choi) W.choi[g] = (W.choi[g] || 0) + D.choi[g];
     if (D.mood != null) W.moods.push([d, D.mood]);
     if (D.note) W.notes.push([d, D.note]);
   }
-  W.game = Math.round(W.game);
+  W.game = Math.round(W.game); W.anh = Math.round(W.anh);
   W.cards = Object.values(S.cards).filter(d => d.date >= from && d.date <= days[len - 1]);
   W.spots = spots(kid, from, days[len - 1]);
   return W;

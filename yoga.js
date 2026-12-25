@@ -1,0 +1,24 @@
+// Yoga năm phút: tám tư thế nhẹ, có hình và giọng dẫn. Bỏ các tư thế khó mà NCCIH khuyên người mới nên tránh.
+const nguoiQue = (dau, net) => `<svg viewBox="0 0 200 140" class="que" aria-hidden="true"><path d="M12 128h176" stroke="#0003" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${net.map(d => `<path d="${d}"/>`).join('')}</g><circle cx="${dau[0]}" cy="${dau[1]}" r="11" fill="currentColor"/></svg>`;
+const YOGA = [
+  ['Trái núi', 40, 'Đứng thẳng, hai chân rộng bằng hông, hai tay thả lỏng. Vai hạ xuống, thở chậm bằng mũi.', [[[100, 28], ['M100 46V84', 'M100 84L92 124', 'M100 84L108 124', 'M100 52L84 82', 'M100 52L116 82']]]],
+  ['Gập người thả lỏng', 35, 'Gối hơi chùng, gập người từ hông, để đầu và tay buông xuống. Đau lưng thì chống tay lên đùi.', [[[76, 104], ['M116 124L112 100L118 72', 'M118 72Q96 56 84 88', 'M86 82L88 120']]]],
+  ['Con mèo, con bò', 45, 'Chống hai tay và hai gối. Hít vào thì võng lưng, nhìn lên. Thở ra thì cong lưng, cúi đầu.', [[[54, 72], ['M126 124V94', 'M126 124H154', 'M126 94Q100 112 72 88', 'M72 88V124']], [[56, 104], ['M126 124V94', 'M126 124H154', 'M126 94Q100 60 72 86', 'M72 86V124']]]],
+  ['Chó úp mặt', 40, 'Từ tư thế bốn chân, nhấc hông lên cao. Gối chùng cũng được, đẩy sàn ra xa bằng hai bàn tay.', [[[78, 104], ['M46 124L76 88L108 52', 'M108 52L132 90L148 124']]]],
+  ['Em bé', 45, 'Ngồi lên gót, gập người về trước, trán chạm sàn hoặc gối. Tay duỗi dài. Đây là tư thế nghỉ, mệt lúc nào quay về lúc đó.', [[[72, 114], ['M112 122H154L138 100Q106 88 84 108', 'M86 112L36 122']]]],
+  ['Rắn hổ mang nhẹ', 35, 'Nằm sấp, tay đặt cạnh ngực. Hít vào, nâng ngực lên một chút, bụng vẫn chạm sàn. Đang có thai thì bỏ qua động tác này.', [[[62, 76], ['M172 122H112Q82 120 70 94', 'M72 98L62 122']]]],
+  ['Cái cây', 50, 'Đứng một chân, đặt bàn chân kia lên bắp chân, đừng đặt lên gối. Vịn tường nếu chao. Nửa thời gian thì đổi bên.', [[[100, 36], ['M100 54V88', 'M100 88V124', 'M100 88L76 98L98 108', 'M100 60L86 30L100 12', 'M100 60L114 30L100 12']]]],
+  ['Nằm thả lỏng', 60, 'Nằm ngửa, tay chân thả ra. Không cần làm gì nữa, chỉ nghe hơi thở của mình.', [[[36, 114], ['M54 120H108', 'M108 120L170 122', 'M62 120L92 126']]]],
+];
+GAMES.yoga = {
+  n: 'Yoga 5 phút', d: 'Tám tư thế nhẹ, có hình và giọng dẫn, mới tập cũng theo được', free: true,
+  run(root) {
+    let i = -1, con = 0, iv = 0, dung = false, hinh = 0; const noi = () => LS.get('yoganoi', true) && voiceOK;
+    const mo = () => { clearInterval(iv); hush(); root.innerHTML = `<div class="moban"><h2>Trước khi tập</h2><ul><li>Trải thảm hoặc khăn dày, mặc đồ thoải mái, không tập lúc vừa ăn no.</li><li>Căng nhẹ là đủ. Thấy đau, chóng mặt thì dừng.</li><li>Đang có thai, huyết áp cao, đau lưng nặng hay có bệnh thì hỏi bác sĩ trước.</li></ul><p class="row"><button class="btn" data-y="dau">Bắt đầu</button>${voiceOK ? `<button class="chip ${noi() ? 'on' : ''}" data-y="noi" aria-pressed="${noi()}">${noi() ? 'Có giọng dẫn' : 'Giọng dẫn: tắt'}</button>` : ''}</p><p class="srcs">Lưu ý an toàn theo <a href="https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety" target="_blank" rel="noopener">Viện Y tế Quốc gia Hoa Kỳ</a>. Muốn tập lâu dài thì học với giáo viên.</p></div>`; };
+    const ve = () => { const [n, , t, F] = YOGA[i]; root.innerHTML = `<div class="yoga"><p class="sub">Tư thế ${i + 1} trên ${YOGA.length}</p><div id="yh">${nguoiQue(...F[hinh % F.length])}</div><h2>${n}</h2><p class="big">${t}</p><p class="cd" id="yc">${con}</p><div class="row"><button class="btn alt" data-y="lui" ${i ? '' : 'disabled'}>Lùi</button><button class="btn" data-y="dung">${dung ? 'Tập tiếp' : 'Tạm dừng'}</button><button class="btn alt" data-y="toi">Qua tư thế kế</button></div></div>`; };
+    const vaoTu = n => { i = n; clearInterval(iv); if (i >= YOGA.length) { root.innerHTML = '<div class="yoga"><h2>Xong rồi. Thấy nhẹ người chưa?</h2><p class="big">Uống vài ngụm nước, đứng dậy từ từ.</p><div class="row"><button class="btn" data-y="dau">Tập lại lần nữa</button></div></div>'; if (noi()) sayVN('Xong rồi. Đứng dậy từ từ nha.'); return; } con = YOGA[i][1]; dung = false; hinh = 0; ve(); if (noi()) sayVN(`${YOGA[i][0]}. ${YOGA[i][2]}`); iv = setInterval(nhipY, 1000); };
+    const nhipY = () => { if (dung) return; con--; const F = YOGA[i][3]; if (F.length > 1 && con % 4 === 0) { hinh++; document.getElementById('yh').innerHTML = nguoiQue(...F[hinh % F.length]); } if (con <= 0) return vaoTu(i + 1); const c = document.getElementById('yc'); if (c) c.textContent = con; };
+    root.onclick = e => { const y = e.target.closest('[data-y]')?.dataset.y; if (y === 'dau') vaoTu(0); if (y === 'toi') vaoTu(i + 1); if (y === 'lui') vaoTu(Math.max(0, i - 1)); if (y === 'dung') { dung = !dung; if (dung) hush(); ve(); } if (y === 'noi') { LS.set('yoganoi', !noi()); mo(); } };
+    mo(); return () => { clearInterval(iv); root.onclick = null; hush(); };
+  },
+};

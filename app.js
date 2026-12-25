@@ -58,13 +58,14 @@ const V = {};
 // Máy mới phải nối với gia đình trước, để dùng chung mã và kết quả đã có
 const mustJoin = () => !!KKPP.api && !NET().code;
 function render() {
+  roiAnh();
   if (!conPhien()) { toast('Mã đã được đổi, đăng nhập lại nha'); return dangXuat(); }
   if (mustJoin()) view = 'join';
   if (!kid && !['who', 'pin', 'parent', 'join'].includes(view) && !(view === 'game' && parentOk)) view = 'who';
   if (!['who', 'pin', 'parent', 'join', 'lock'].includes(view) && unlocked !== kid) { view = 'lock'; K = newLock(); }
   thanhXem();
   document.body.dataset.kid = !kid || ['who', 'pin', 'parent', 'join'].includes(view) ? 'x' : kid;
-  if (kid && asleep() && ['home', 'more', 'quiz', 'card', 'world', 'fam', 'play', 'game', 'nha', 'on', 'onmon', 'nho', 'thi', 'toi'].includes(view)) return void ($app.innerHTML = V.night());
+  if (kid && asleep() && ['home', 'more', 'quiz', 'card', 'world', 'fam', 'play', 'game', 'nha', 'anh', 'on', 'onmon', 'nho', 'thi', 'toi'].includes(view)) return void ($app.innerHTML = V.night());
   $app.innerHTML = V[view]();
   after[view]?.();
 }
@@ -110,7 +111,7 @@ document.addEventListener('keydown', e => { if (view !== 'lock' || !K) return; i
 // Mở lại sau một lúc thì vẽ lại trang chính, để qua ngày mới là thấy bài mới
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away = Date.now(); else { if (Date.now() - away > 6e5 && view === 'home') render(); away = 0; } });
 function asleep() { if (XEM) return false; const s = state(kid).set; if (!s.lock || !/^\d\d:\d\d$/.test(s.sleep)) return false; const n = new Date(), t = `${pad(n.getHours())}:${pad(n.getMinutes())}`; return t >= s.sleep || t < '05:00'; }
-const NAV = [['home', 'Thư giãn', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['play', 'Chơi', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z'], ['nha', 'Cả nhà', 'M3 4h14v9H9l-4 4v-4H3z'], ['win', 'Bộ sưu tập', 'M6 3h8v5a4 4 0 0 1-8 0zM9 12h2v3h3v2H6v-2h3zM3 4h3v4H4zM14 4h3l-1 4h-2z']];
+const NAV = [['home', 'Thư giãn', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['anh', 'Tiếng Anh', 'M3 4h9v7H7l-3 3v-3H3zM14 8h3v6h-1v3l-3-3h-4v-1'], ['play', 'Chơi', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z'], ['nha', 'Cả nhà', 'M3 4h14v9H9l-4 4v-4H3z'], ['win', 'Bộ sưu tập', 'M6 3h8v5a4 4 0 0 1-8 0zM9 12h2v3h3v2H6v-2h3zM3 4h3v4H4zM14 4h3l-1 4h-2z']];
 const shell = (body, on) => { const S = state(kid); return `<header class="top"><p class="me">${kid === 'k' ? robot(12, 'ava') : squishy(4, 'vui', 'ava')}<span><b>${h(nameOf(kid))}</b><small>Góc nhà mình</small></span></p><div class="phai"><p class="purse">${star}<b>${S.stars}</b><span>sao</span></p>${nutRa}</div></header><main>${body}</main><nav>${NAV.map(([v, n, p]) => `<button data-go="${v}" ${v === on ? 'aria-current="page"' : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${p}"/></svg>${n}${v === 'nha' ? `<span class="bdg">${huyHieu()}</span>` : ''}</button>`).join('')}</nav>`; };
 
 V.who = () => `<div class="who"><h1>Ai đang dùng máy này?</h1><button class="pk" data-kid="k"><span>${robot(state('k').stage)}</span><b>${h(nameOf('k'))}</b><small>Robot có ${state('k').stage} trên 12 bộ phận</small></button><button class="pp" data-kid="p"><span class="trio">${[0, 2, 4].map(i => squishy(i)).join('')}</span><b>${h(nameOf('p'))}</b><small>Kệ có ${state('p').stage} trên 12 bạn squishy</small></button><div class="pa">${['b', 'm'].map(x => `<button data-adult="${x}"><b>${h(nameOf(x))}</b><small>Trò chuyện, chơi, thư giãn</small></button>`).join('')}</div></div>`;
@@ -121,9 +122,9 @@ const MUON = [['cuoi', 'Cười cái đã', 5, 0], ['choi', 'Chơi một ván', 
 const chao = () => { const g = new Date().getHours(); return g < 11 ? 'Chào buổi sáng' : g < 14 ? 'Nghỉ trưa thôi' : g < 18 ? 'Chào buổi chiều' : 'Tối rồi, thả lỏng thôi'; };
 V.home = () => {
   const S = state(kid);
-  return shell(`<section class="hero"><div class="say"><h1>${chao()}, ${h(nameOf(kid))}</h1><p>Ở đây không có bài phải làm. Bây giờ con thích gì?</p>${kid === 'k' ? robot(S.stage) : squishy(S.stage - 1)}</div><div class="face9 sau">${MUON.map(([m, n, c, q]) => `<button data-muon="${m}" style="--c:${CUBE[c]}" class="done">${kid === 'p' ? squishy(q) : ''}<b>${n}</b></button>`).join('')}</div></section>
+  return shell(`<section class="hero"><div class="say"><h1>${chao()}, ${h(nameOf(kid))}</h1><p>${anhXong(kid) ? 'Hôm nay con xong hết rồi. Giờ thích gì thì làm nấy.' : 'Mỗi ngày chỉ có một việc nhỏ là tiếng Anh. Còn lại con thích gì?'}</p>${kid === 'k' ? robot(S.stage) : squishy(S.stage - 1)}</div><div class="face9 sau">${MUON.map(([m, n, c, q]) => `<button data-muon="${m}" style="--c:${CUBE[c]}" class="done">${kid === 'p' ? squishy(q) : ''}<b>${n}</b></button>`).join('')}</div></section>
   ${S.set.note ? `<section class="note"><b>Ba mẹ nhắn</b><p>${h(S.set.note)}</p></section>` : ''}
-  ${homeWorld()}${homeOn()}${nhaTiles()}
+  <section class="world">${oAnhNha()}</section>${homeWorld()}${homeOn()}${nhaTiles()}
   <section class="duo"><button class="tile" data-go="diary"><b>${today().mood != null ? `Hôm nay con ${FACE[today().mood].toLowerCase()}` : 'Muốn kể gì không?'}</b><span>${today().mood != null ? 'Đổi ý hay kể thêm thì chạm vào đây' : 'Chuyện vui, chuyện bực, gì cũng được'}</span></button></section>`, 'home');
 };
 function lamGi(m) {
@@ -134,13 +135,13 @@ function lamGi(m) {
   if (m === 'ranh') { sub = 'dau'; DU = null; return go('nha'); }
   const x = todayCards(kid), c = x.next[0] || x.more[0]; if (!c) return go('world'); openCard(kid, c.id); autoDoc();
 }
-const moTro = g => gameLeft() > 0 ? go('game', g) : (toast('Hôm nay mắt nhìn màn hình đủ rồi. Nghe chuyện hoặc nằm nghe mưa nha.'), go('play'));
+const moTro = g => choAnh() ? (toast('Xong tiếng Anh hôm nay là trò chơi mở cửa liền.'), go('anh')) : gameLeft() > 0 ? go('game', g) : (toast('Hôm nay mắt nhìn màn hình đủ rồi. Nghe chuyện hoặc nằm nghe mưa nha.'), go('play'));
 
 // ----- Làm bài -----
 function startQuiz(st, qs, title) { if (!qs.length) return toast('Phần này chưa có gì để xem.'); Q = { st, title, qs: qs.map(q => ({ ...q, op: q.type ? null : shuffle([q.a, ...q.w]) })), i: 0, r: [], sec: 0, t: Date.now(), ans: null, rush: 0, total: qs.length }; go('quiz'); }
 V.quiz = () => {
   const q = Q.qs[Q.i], A = Q.ans;
-  return `<div class="quiz"><header><button class="x" data-a="quit">Thoát</button><div class="bar"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div><span>${Math.min(Q.i + 1, Q.qs.length)}/${Q.qs.length}</span></header><p class="sub">${h(topicName(kid, q.topic))}${q.again ? '. Thử lại câu lúc nãy' : ''}</p><h1>${fmt(q.q)}</h1>${q.sp && voiceOK ? `<button class="btn alt" data-a="say">Nghe phát âm</button>` : ''}
+  return `<div class="quiz"><header><button class="x" data-a="quit">Thoát</button><div class="bar"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div><span>${Math.min(Q.i + 1, Q.qs.length)}/${Q.qs.length}</span></header><p class="sub">${h(topicName(kid, q.topic))}${q.again ? '. Câu mới để thử lại ý lúc nãy' : ''}</p><h1>${fmt(q.q)}</h1>${q.sp && voiceOK ? `<button class="btn alt" data-a="say">Nghe phát âm</button>` : ''}
   ${q.type ? `<form data-f="type"><p class="muted">Gợi ý: ${h(q.hint)}</p><input id="typed" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Từ tiếng Anh" ${A ? `disabled value="${h(A.v)}"` : ''}>${A ? '' : '<button class="btn">Trả lời</button>'}</form>` : `<div class="ops">${q.op.map((o, i) => `<button data-op="${i}" ${A ? 'disabled' : ''} class="${A ? (o === q.a ? 'yes' : o === A.v ? 'no' : '') : ''}">${fmt(o)}</button>`).join('')}</div>`}
   ${A ? `<div class="fb ${A.ok ? 'ok' : ''}" role="status"><b>${A.ok ? pick(['Đúng rồi!', 'Chính xác!', 'Con làm tốt lắm!']) : `Chưa đúng. Đáp án là ${fmt(q.a)}`}</b><p>${fmt(q.ex)}</p><div class="row"><button class="btn" data-a="next">Tiếp tục</button>${A.ok ? '' : `<button class="btn alt" data-a="teach">${A.asked ? 'Xem lại bài giảng' : 'Giảng lại cho con'}</button>`}</div></div>` : ''}</div>`;
 };
@@ -149,32 +150,43 @@ after.quiz = () => { const q = Q.qs[Q.i]; if (q.auto && !Q.ans) say(q.sp); if (Q
 let T = null;
 function sayVN(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/\{(\w+)\/(\w+)\}/g, '$1 phần $2').replace(/\^/g, ' mũ ').replace(/−/g, ' âm ').replace(/×/g, ' nhân ').replace(/°/g, ' độ')); u.lang = 'vi-VN'; u.rate = 0.95; speechSynthesis.speak(u); } catch {} }
 // Tìm câu tương tự: cùng một ý kiến thức, ưu tiên câu khác câu vừa sai
-function similar(q, L, n = 2) {
-  const out = [], add = x => { if (x && !x.type && out.length < n && !out.some(o => o.q === x.q)) out.push(x); };
-  if (L.vocab) { for (let i = 0; i < 40 && out.length < n; i++) add(makeQ(kid, q.key)); return out; }
+// Không bao giờ đưa lại đúng câu vừa giảng: lấy câu cùng ý, không có thì câu khác trong cùng bài
+function similar(q, L, n = 2, tranh = []) {
+  const cu = new Set([q.q, ...tranh]), out = [], add = x => { if (x && !x.type && out.length < n && !cu.has(x.q)) { cu.add(x.q); out.push(x); } };
+  if (L.vocab) {
+    // Từ khác cùng bài trước, trong đó có từ con vừa chọn nhầm, rồi mới gặp lại từ cũ bằng kiểu hỏi khác
+    const U = UNITS[kid].find(u => u.id === q.topic), i0 = +q.key.split(':')[2], sai = Q?.ans?.v, ks = shuffle((U?.v || []).map((_, i) => i).filter(i => i !== i0)).sort((a, b) => U.v[b].includes(sai) - U.v[a].includes(sai));
+    for (const i of ks) { if (out.length >= n - 1) break; add(makeQ(kid, `v:${q.topic}:${i}`)); }
+    const khac = t => t.replace(/^Nghe.*/, 'nghe').replace(/".*"/, '');
+    for (let i = 0; i < 60 && out.length < n; i++) { const x = makeQ(kid, q.key); if (x && khac(x.q) !== khac(q.q)) add(x); }
+    return out;
+  }
+  const np = NP[NP_TEN[L.t]], them = THEM_ANH[L.t], goc = { key: q.key, topic: q.topic, subj: q.subj };
+  if (np) for (let i = 0; i < 40 && out.length < n; i++) add({ ...goc, ...np.f() });
+  if (them) shuffle([...them]).forEach(x => add({ ...goc, ...x }));
   const ks = shuffle(keysOf(kid, q.topic).filter(k => k[0] !== 'v')), same = x => x && lessonOf(x).t === L.t && x.q !== q.q;
   for (const k of ks) if (k[0] === 'b') { const x = makeQ(kid, k); if (same(x)) add(x); }
   if (GEN[q.topic]) for (let i = 0; i < 150 && out.length < n; i++) { const x = makeQ(kid, 'g:' + q.topic); if (same(x)) add(x); }
-  add({ ...q, again: 0 });
+  for (let i = 0; i < 40 && ks.length && out.length < n; i++) { const x = makeQ(kid, ks[i % ks.length]); if (x) add({ ...x, khac: 1 }); }
   return out;
 }
 function startTeach() {
   const q = Q.qs[Q.i], L = lessonOf(q), e = emit(kid, 'help', { topic: q.topic, idea: L.t, q: q.q, a: q.a, v: Q.ans.v, st: [q.ex, ...L.s, ...(L.eg ? ['Ví dụ: ' + L.eg] : [])] });
-  Q.ans.asked = 1; T = { q, L, id: e.id, step: 1, i: -1, c: 0, r: [], ans: null, t0: Date.now(), ps: similar(q, L).map(p => ({ ...p, op: shuffle([p.a, ...p.w]) })) };
+  Q.ans.asked = 1; T = { q, L, id: e.id, step: 1, i: -1, c: 0, r: [], ans: null, t0: Date.now(), ps: similar(q, L, 2, Q.qs.map(x => x.q)).map(p => ({ ...p, op: shuffle([p.a, ...p.w]) })) };
   go('teach');
 }
 function endTeach() { emit(kid, 'helpres', { id: T.id, c: T.c, n: T.ps.length }); emit(kid, 'session', { st: null, sec: Math.min(420, Math.round((Date.now() - T.t0) / 1000)), r: T.r }); T.end = true; }
 V.teach = () => {
   const { L, q, ps } = T, all = T.step >= L.s.length, buddy = kid === 'k' ? robot(12, 'tutor') : squishy(4, 'vui', 'tutor');
-  if (T.end) return `<div class="end">${kid === 'k' ? robot(state(kid).stage) : squishy(4)}<h1>${T.c === ps.length ? 'Con hiểu rồi đó!' : 'Mình đang tiến bộ'}</h1><p>${T.c === ps.length ? `Làm đúng cả ${ps.length} câu thử. ` : `Đúng ${T.c} trên ${ps.length} câu thử. Phần này khó, chưa vững là chuyện bình thường. `}Câu này sẽ quay lại sau vài ngày để con nhớ lâu.</p><div class="row"><button class="btn" data-a="tback">Làm bài tiếp</button></div></div>`;
-  if (T.i >= 0) { const p = ps[T.i], A = T.ans; return `<div class="quiz"><p class="sub">Thử câu tương tự ${T.i + 1} trên ${ps.length}</p><h1>${fmt(p.q)}</h1>${p.sp && voiceOK ? '<button class="btn alt" data-a="ten">Nghe phát âm</button>' : ''}<div class="ops">${p.op.map((o, i) => `<button data-tq="${i}" ${A != null ? 'disabled' : ''} class="${A != null ? (o === p.a ? 'yes' : o === A ? 'no' : '') : ''}">${fmt(o)}</button>`).join('')}</div>${A != null ? `<div class="fb ${A === p.a ? 'ok' : ''}" role="status"><b>${A === p.a ? 'Đúng rồi!' : `Chưa đúng. Đáp án là ${fmt(p.a)}`}</b><p>${fmt(p.ex)}</p><button class="btn" data-a="tnext">Tiếp tục</button></div>` : '<button class="x" data-a="tagain">Xem lại bài giảng</button>'}</div>`; }
-  return `<div class="lesson"><button class="x" data-a="tback">Quay lại bài đang làm</button><div class="tut">${buddy}<div><p class="sub">Mình cùng xem lại nhé</p><h1>${fmt(L.t)}</h1></div></div>${voiceOK ? `<button class="btn alt" data-a="${L.vocab ? 'ten' : 'tsay'}">${L.vocab ? 'Nghe từ này' : 'Đọc cho con nghe'}</button>` : ''}<ol class="steps">${L.s.slice(0, T.step).map(s => `<li>${fmt(s)}</li>`).join('')}</ol>${all ? `${L.eg ? `<div class="eg"><b>${L.vocab ? 'Mẹo nhớ' : 'Ví dụ dễ hiểu'}</b><p>${fmt(L.eg)}</p></div>` : ''}<div class="eg mine"><b>Quay lại câu của con</b><p>${fmt(q.q)}</p><p>${fmt(q.ex)} Đáp án: ${fmt(q.a)}</p></div><button class="btn" data-a="ttry">Con thử câu tương tự</button>` : `<button class="btn" data-a="tmore">Con hiểu, rồi sao nữa?</button>`}</div>`;
+  if (T.end) return `<div class="end">${kid === 'k' ? robot(state(kid).stage) : squishy(4)}<h1>${T.c === ps.length ? 'Con hiểu rồi đó!' : 'Mình đang tiến bộ'}</h1><p>${T.c === ps.length ? `Làm đúng cả ${ps.length} câu thử. ` : `Đúng ${T.c} trên ${ps.length} câu thử. Phần này khó, chưa vững là chuyện bình thường. `}Ý này sẽ quay lại sau vài ngày để con nhớ lâu.</p><div class="row"><button class="btn" data-a="tback">Làm bài tiếp</button></div></div>`;
+  if (T.i >= 0) { const p = ps[T.i], A = T.ans; return `<div class="quiz"><p class="sub">${p.khac ? 'Câu khác cùng bài' : 'Câu mới, cùng ý vừa giảng'}, ${T.i + 1} trên ${ps.length}</p><h1>${fmt(p.q)}</h1>${p.sp && voiceOK ? '<button class="btn alt" data-a="ten">Nghe phát âm</button>' : ''}<div class="ops">${p.op.map((o, i) => `<button data-tq="${i}" ${A != null ? 'disabled' : ''} class="${A != null ? (o === p.a ? 'yes' : o === A ? 'no' : '') : ''}">${fmt(o)}</button>`).join('')}</div>${A != null ? `<div class="fb ${A === p.a ? 'ok' : ''}" role="status"><b>${A === p.a ? 'Đúng rồi!' : `Chưa đúng. Đáp án là ${fmt(p.a)}`}</b><p>${fmt(p.ex)}</p><button class="btn" data-a="tnext">Tiếp tục</button></div>` : '<button class="x" data-a="tagain">Xem lại bài giảng</button>'}</div>`; }
+  return `<div class="lesson"><button class="x" data-a="tback">Quay lại bài đang làm</button><div class="tut">${buddy}<div><p class="sub">Mình cùng xem lại nhé</p><h1>${fmt(L.t)}</h1></div></div>${voiceOK ? `<button class="btn alt" data-a="${L.vocab ? 'ten' : 'tsay'}">${L.vocab ? 'Nghe từ này' : 'Đọc cho con nghe'}</button>` : ''}<ol class="steps">${L.s.slice(0, T.step).map(s => `<li>${fmt(s)}</li>`).join('')}</ol>${all ? `${L.eg ? `<div class="eg"><b>${L.vocab ? 'Mẹo nhớ' : 'Ví dụ dễ hiểu'}</b><p>${fmt(L.eg)}</p></div>` : ''}<div class="eg mine"><b>Quay lại câu của con</b><p>${fmt(q.q)}</p><p>${fmt(q.ex)} Đáp án: ${fmt(q.a)}</p></div>${ps.length ? '<button class="btn" data-a="ttry">Con thử một câu khác</button>' : '<button class="btn" data-a="tback">Làm bài tiếp</button>'}` : `<button class="btn" data-a="tmore">Con hiểu, rồi sao nữa?</button>`}</div>`;
 };
 const norm = s => s.trim().toLowerCase().replace(/[\s-]+/g, ' ');
 function answer(v) {
   const q = Q.qs[Q.i], s = (Date.now() - Q.t) / 1000, ok = q.type ? norm(v) === norm(q.a) : v === q.a;
   Q.sec += Math.min(s, 90); Q.ans = { v, ok };
-  if (!q.again) { Q.r.push([q.key, ok ? 1 : 0, q.subj, q.topic]); if (!ok) Q.qs.push({ ...q, again: 1, auto: 0, op: q.op && shuffle(q.op) }); }
+  if (!q.again) { Q.r.push([q.key, ok ? 1 : 0, q.subj, q.topic]); if (!ok) { const m = similar(q, lessonOf(q), 2, Q.qs.map(x => x.q)).pop(); if (m) Q.qs.push({ ...m, again: 1, auto: 0, op: shuffle([m.a, ...m.w]) }); } }
   Q.rush = !ok && s < 2.5 ? Q.rush + 1 : 0;
   if (Q.rush >= 2) { toast('Chậm lại một nhịp nha. Hít thở, đọc hết câu hỏi rồi hãy chọn.'); Q.rush = 0; }
   render();
@@ -188,8 +200,8 @@ function done(x) {
   const m = awardNew(kid), S = state(kid); khoeMoi(x.before);
   go('end', { ...x, gain: S.earned - x.had, m, up: S.stage > x.before ? S.stage : 0 }); }
 // Có thêm bộ phận robot hoặc bạn squishy thì khoe cả nhà
-const quaMoi = i => kid === 'k' ? `ráp thêm ${ROBOT_PARTS[i - 1].toLowerCase()} cho robot` : `có bạn squishy mới: ${SQ[i - 1][0]}`;
-function khoeMoi(truoc) { const S = state(kid); if (S.stage > truoc) emit(kid, 'feat', { n: quaMoi(S.stage) }); }
+const quaMoi = (i, w = kid) => w === 'k' ? `ráp thêm ${ROBOT_PARTS[i - 1].toLowerCase()} cho robot` : `có bạn squishy mới: ${SQ[i - 1][0]}`;
+function khoeMoi(truoc, w = kid) { const S = state(w); if (S.stage > truoc) emit(w, 'feat', { n: quaMoi(S.stage, w) }); }
 V.end = () => {
   const x = arg;
   return `<div class="end">${x.up ? (kid === 'k' ? robot(x.up) : squishy(x.up - 1)) : kid === 'k' ? robot(state(kid).stage) : squishy(R(0, state(kid).stage - 1))}<h1>${x.up ? (kid === 'k' ? `Robot có thêm ${ROBOT_PARTS[x.up - 1].toLowerCase()}!` : `Bạn mới: squishy ${SQ[x.up - 1][0]}!`) : 'Xong rồi!'}</h1>${x.gain ? `<p class="gain">${star} thêm ${x.gain} sao</p>` : ''}${x.n && x.c < x.n ? '<p>Câu nào chưa quen thì vài hôm nữa ghé lại, tự nhiên sẽ nhớ.</p>' : ''}${x.m.map((m, i) => `<div class="newm">${medal(true, i)}<p><b>Huy chương ${m.n}</b><br>${m.gift ? 'Mốc này có quà thật. Khoe ba mẹ đi con!' : 'Đã cất vào bộ sưu tập.'}</p></div>`).join('')}
@@ -199,7 +211,7 @@ V.move = () => `<div class="end">${kid === 'k' ? robot(state(kid).stage) : squis
 V.diary = () => `<div class="lesson"><button class="x" data-go="home">Thoát</button><h1>Hôm nay con thấy sao?</h1><p>Ba mẹ đọc được chỗ này. Không muốn viết thì chọn khuôn mặt thôi cũng được.</p><div class="moods">${FACE.map((n, i) => `<button data-mood="${i}" aria-pressed="${arg?.m === i}">${face(i)}<span>${n}</span></button>`).join('')}</div><label for="dn">Kể thêm nếu con muốn</label><textarea id="dn" rows="4" maxlength="500">${h(arg?.t || '')}</textarea><button class="btn" data-a="diaried">Lưu lại</button></div>`;
 
 const gameLeft = () => kid ? Math.max(0, state(kid).set.choiMin * 60 - today().game) : Infinity;
-V.play = () => { const mo = gameLeft() > 0; return shell(`<h1>Phòng chơi</h1>${mo ? '' : '<p class="note">Hôm nay mắt nhìn màn hình đủ rồi. Mai chơi tiếp, giờ nằm nghe mưa hoặc rủ ai đó ra sân nha.</p>'}${phongTro(kid, mo)}<p class="cuoi"><button class="x" data-go="more">Tủ sách và góc ôn thi, khi nào cần thì vào</button></p>`, 'play'); };
+V.play = () => { const cho = choAnh(), mo = gameLeft() > 0 && !cho; return shell(`<h1>Phòng chơi</h1>${cho ? `<section class="note"><b>Còn ${Math.ceil((mucGiay(kid) - giayNay(kid)) / 60)} phút tiếng Anh nữa là mở cửa</b><p>Làm mấy lần cũng được, xong là chơi.</p><button class="btn" data-go="anh">Vào tiếng Anh</button></section>` : ''}${mo || cho ? '' : '<p class="note">Hôm nay mắt nhìn màn hình đủ rồi. Mai chơi tiếp, giờ nằm nghe mưa hoặc rủ ai đó ra sân nha.</p>'}${phongTro(kid, mo)}<p class="cuoi"><button class="x" data-go="more">Tủ sách và góc ôn thi, khi nào cần thì vào</button></p>`, 'play'); };
 V.game = () => `<div class="play"><header><button class="x" data-a="nghi">Nghỉ chơi</button><b>${GAMES[arg].n}</b><span></span></header><div id="stage"></div><div id="kl"></div></div>`;
 after.game = () => {
   const G = GAMES[arg], g = arg, left = gameLeft(), w = kid || adult, bang = () => { document.getElementById('kl').innerHTML = bangNha(g, w, best) + hoiTro(g, w); }; let t0 = Date.now(), nghi = 0; let saved = false, best = null; const thap = THAP.includes(g);
@@ -232,7 +244,7 @@ V.parent = () => {
   const F = family(), N = h(nameOf(adult)), O = adult === 'b' ? 'm' : 'b', six = 'type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" required autocomplete="off"', back = '<button class="x" data-go="who">Đổi người</button>';
   if (!parentOk && F['pin_' + adult]) return `<div class="pin">${back}<h1>Chào ${N}</h1><form data-f="pin"><label for="p2">Nhập mã 6 số của ${N}</label><input id="p2" ${six}><button class="btn">Vào</button></form>${F['pin_' + O] ? `<p class="muted">Quên mã thì nhờ ${h(nameOf(O))} vào Cài đặt, bấm xóa mã của ${N}.</p>` : ''}</div>`;
   if (!parentOk) return `<div class="pin">${back}<h1>${N} tạo mã riêng</h1><p>Mã này mở phần của ${N}, có những điều chỉ ba mẹ nên thấy. Đừng cho các con biết.</p><form data-f="newpin"><label for="p1">Mã mới, 6 số</label><input id="p1" ${six}><label for="p3">Nhập lại mã mới</label><input id="p3" ${six}><button class="btn">Tạo mã</button></form>${KKPP.api || NET().api ? '<p><button class="btn alt" data-go="join">Đã tạo mã ở máy khác? Kết nối máy này</button></p>' : ''}</div>`;
-  return `<div class="par"><header><p class="me">${ava(adult)}<span><b>${N}</b><small>Đang vào với vai trò ${adult === 'b' ? 'ba' : 'mẹ'}</small></span></p>${nutRa}</header><div class="tabs">${[['now', 'Hôm nay'], ['nha', `Cả nhà<span class="bdg">${huyHieu()}</span>`], ['hoc', 'Giải trí'], ['rep', 'Con dạo này'], ['lon', 'Lớn lên'], ['suc', 'Sức khỏe'], ['set', 'Cài đặt']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${P[tab]()}</div>`;
+  return `<div class="par"><header><p class="me">${ava(adult)}<span><b>${N}</b><small>Đang vào với vai trò ${adult === 'b' ? 'ba' : 'mẹ'}</small></span></p>${nutRa}</header><div class="tabs">${[['now', 'Hôm nay'], ['nha', `Cả nhà<span class="bdg">${huyHieu()}</span>`], ['anh', 'Tiếng Anh'], ['hoc', 'Cho mình'], ['rep', 'Con dạo này'], ['lon', 'Lớn lên'], ['suc', 'Sức khỏe'], ['set', 'Cài đặt']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${P[tab]()}</div>`;
 };
 V.join = () => `<div class="pin">${mustJoin() ? '' : '<button class="x" data-go="who">Quay lại</button>'}<h1>Kết nối máy này</h1>${mustJoin() ? '<p>Nhờ ba mẹ nhập mã gia đình. Mỗi máy chỉ cần nhập một lần.</p>' : ''}${netForm()}</div>`;
 const netForm = () => { if (KKPP.trial) return '<p>Đây là bản dùng thử nên kết quả chỉ nằm trên máy này. Bản chính thức sẽ nối các máy trong nhà với nhau ở mục này.</p>'; const n = NET(), last = LS.get('last', 0); return `<form data-f="net">${KKPP.api ? '' : `<label for="api">Địa chỉ bộ đồng bộ (bắt đầu bằng https://script.google.com)</label><input id="api" type="url" value="${h(n.api)}" autocomplete="off">`}<label for="code">Mã gia đình</label><input id="code" type="password" value="${h(n.code)}" autocomplete="off"><button class="btn">${n.code ? 'Kết nối lại' : 'Kết nối'}</button></form><p class="muted">${syncErr ? `Chưa đồng bộ được: ${h(syncErr)}` : last ? `Đồng bộ lần cuối ${new Date(last).toLocaleString('vi-VN')}` : 'Chưa kết nối. Kết quả đang chỉ nằm trên máy này.'}</p>`; };
@@ -250,13 +262,13 @@ const kidPick = () => `<div class="tabs small">${['k', 'p'].map(k => `<button da
 // Quà cần tặng và con quên mã. Không có gì thì không hiện.
 const viecNho = () => { const T = todo(); return T.length ? `<h2 class="dau">Ba mẹ giúp con nha</h2><div class="mlist">${T.map(x => x.t === 'pin' ? `<article class="mis"><h3>${h(nameOf(x.k))} quên mã</h3><p>Xóa mã cũ để con tự tạo mã mới. Mọi thứ của con vẫn còn nguyên.</p><button class="btn" data-pinreset="1" data-k="${x.k}">Xóa mã cũ</button></article>` : x.t === 'gift' ? `<article class="mis gift"><h3>Tặng quà cho ${h(nameOf(x.k))}</h3><p>Con vừa có huy chương ${x.m.n}. Gợi ý: ${x.k === 'k' ? 'một mô hình nhỏ, một khối rubik loại khác, hoặc một buổi đá banh với ba' : 'một hộp đất nặn màu mới, một squishy con tự chọn, hoặc một buổi làm đồ thủ công'}.</p><button class="btn" data-gift="${x.m.id}" data-k="${x.k}">Đã tặng</button></article>` : `<article class="mis gift"><h3>${h(nameOf(x.k))} đổi sao lấy quà</h3><p>${h(x.r.n)}</p><button class="btn" data-red="1" data-k="${x.k}" data-m="${h(x.r.rid)}">Đã tặng</button></article>`).join('')}</div>` : ''; };
 const P = {
-  now: () => (chuaTen() ? `<h2 class="dau">Đặt tên cho cả nhà</h2>${tenForm()}<br>` : '') + lenLop() + nhaTiles() + viecNho() + `<h2 class="dau">Hôm nay các con sao rồi</h2>` + two(k => { const D = state(k).days[ymd()], tro = Object.keys(D?.choi || {}).map(g => GAMES[g]?.n).filter(Boolean); return `${D?.mood != null ? `<p class="moodline">${face(D.mood)} ${FACE[D.mood]}${D.note ? `: "${h(D.note)}"` : ''}</p>` : ''}<p>${tro.length ? `Vừa chơi ${h(tro.join(', '))}.` : 'Hôm nay chưa ghé.'}</p>${canhBao(k)}`; }) + `<h2>Chuyện để nói với con tối nay</h2>` + two(talkList),
+  now: () => (chuaTen() ? `<h2 class="dau">Đặt tên cho cả nhà</h2>${tenForm()}<br>` : '') + lenLop() + nhaTiles() + viecNho() + `<h2 class="dau">Hôm nay các con sao rồi</h2>` + two(k => { const D = state(k).days[ymd()], tro = Object.keys(D?.choi || {}).map(g => GAMES[g]?.n).filter(Boolean); return `${D?.mood != null ? `<p class="moodline">${face(D.mood)} ${FACE[D.mood]}${D.note ? `: "${h(D.note)}"` : ''}</p>` : ''}<p>${tro.length ? `Vừa chơi ${h(tro.join(', '))}.` : D && coGhe(D) ? 'Hôm nay chưa chơi trò nào.' : 'Hôm nay chưa ghé.'}</p><p><b>Tiếng Anh:</b> ${anhXong(k) ? 'xong hôm nay rồi' : `${Math.floor(giayNay(k) / 60)} trên ${mucGiay(k) / 60} phút`}</p>${canhBao(k)}`; }) + khoeHtml() + `<h2>Chuyện để nói với con tối nay</h2>` + two(talkList),
   hoc: () => studyTab(),
   lon: () => lonHtml(),
   suc: () => healthTab(),
-  rep: () => { if (per !== 'w') return longHtml(); const from = addDays(monday(ymd()), -7 * wk), W = report(pk, from); return `${kidPick()}${perTabs()}<div class="row between"><button class="btn alt" data-wk="1">Trước</button><b>${dm(from)} đến ${dm(addDays(from, 6))}</b><button class="btn alt" data-wk="-1" ${wk ? '' : 'disabled'}>Sau</button></div>${wk ? '' : lopHtml(pk)}${soLieu(W)}<h2>Gợi ý cho ba mẹ</h2><ul>${advice(pk, W).map(x => `<li>${h(x)}</li>`).join('')}</ul>${renHtml(W)}<h2>Con thấy sao</h2><p>${W.moods.map(([d, m]) => `<span class="chip">${dayVN(d)}: ${FACE[m]}</span>`).join(' ')}</p>${saysHtml(W)}${tuSach(W, from, addDays(from, 6), wk > 0)}<p><button class="btn" data-a="copy">Sao chép để gửi Zalo</button></p>`; },
+  rep: () => { if (per !== 'w') return longHtml(); const from = addDays(monday(ymd()), -7 * wk), W = report(pk, from); return `${kidPick()}${perTabs()}<div class="row between"><button class="btn alt" data-wk="1">Trước</button><b>${dm(from)} đến ${dm(addDays(from, 6))}</b><button class="btn alt" data-wk="-1" ${wk ? '' : 'disabled'}>Sau</button></div>${wk ? '' : lopHtml(pk)}${soLieu(W)}${wk ? '' : anhConHtml(pk)}<h2>Gợi ý cho ba mẹ</h2><ul>${advice(pk, W).map(x => `<li>${h(x)}</li>`).join('')}</ul>${renHtml(W)}<h2>Con thấy sao</h2><p>${W.moods.map(([d, m]) => `<span class="chip">${dayVN(d)}: ${FACE[m]}</span>`).join(' ')}</p>${saysHtml(W)}${tuSach(W, from, addDays(from, 6), wk > 0)}<p><button class="btn" data-a="copy">Sao chép để gửi Zalo</button></p>`; },
   set: () => { const S = state(pk).set; return `${XEM ? '' : oXem() + '<h2>Cài đặt cho từng con</h2>'}${kidPick()}<form data-f="set" class="form"><label for="s0">Tên hiện trên trang</label><input id="s0" maxlength="20" value="${h(nameOf(pk))}"><div class="f2"><p><label for="s2">Phút chơi trò chơi mỗi ngày</label><select id="s2">${[20, 30, 45, 60, 90].map(x => `<option ${x === S.choiMin ? 'selected' : ''}>${x}</option>`).join('')}</select></p><p><label for="s3">Giờ đóng cửa buổi tối</label><input id="s3" type="time" value="${h(S.sleep)}"></p><p><label for="s4">Khóa sau giờ này</label><select id="s4"><option value="1">Có</option><option value="0" ${S.lock ? '' : 'selected'}>Không</option></select></p></div><label for="s5">Lời nhắn trên trang của con</label><textarea id="s5" rows="2" maxlength="300">${h(S.note)}</textarea><label for="s6">Quà đổi sao, mỗi dòng: tên quà = số sao</label><textarea id="s6" rows="5">${h(S.rewards.map(r => `${r.n} = ${r.c}`).join('\n'))}</textarea><button class="btn">Lưu cho ${h(nameOf(pk))}</button></form>
-  <details><summary>Chương con đã học ở lớp</summary><p>Tủ sách và trò đoán chữ tiếng Anh tự theo lịch học thường gặp. Trường dạy nhanh hay chậm hơn thì bật tắt ở đây.</p>${Object.keys(SUBJ).filter(s => s !== 'logic').map(s => `<h3>${SUBJ[s]}</h3><div class="chips">${chuongCua(pk, s).map(t => `<button class="chip ${isOpen(pk, t[0]) ? 'on' : ''}" aria-pressed="${isOpen(pk, t[0])}" data-tp="${t[0]}">${h(t[2])}</button>`).join('')}</div>`).join('')}</details>${caiLop()}
+  ${caiAnh(pk)}<details><summary>Chương con đã học ở lớp</summary><p>Tủ sách và trò đoán chữ tiếng Anh tự theo lịch học thường gặp. Trường dạy nhanh hay chậm hơn thì bật tắt ở đây.</p>${Object.keys(SUBJ).filter(s => s !== 'logic').map(s => `<h3>${SUBJ[s]}</h3><div class="chips">${chuongCua(pk, s).map(t => `<button class="chip ${isOpen(pk, t[0]) ? 'on' : ''}" aria-pressed="${isOpen(pk, t[0])}" data-tp="${t[0]}">${h(t[2])}</button>`).join('')}</div>`).join('')}</details>${caiLop()}
   <h2>Thông báo trên máy này</h2>${pushHtml()}<h2>Đồng bộ iPhone, iPad</h2>${netForm()}<h2>Mã của ${h(nameOf(pk))}</h2><p>${S.pin ? 'Con đã có mã riêng. Con quên thì xóa mã cũ để con tạo lại, bộ sưu tập không mất.' : 'Con chưa tạo mã. Lần vào đầu tiên trang sẽ cho con tự đặt.'}</p>${S.pin ? `<button class="btn alt" data-pinreset="1" data-k="${pk}">Xóa mã của ${h(nameOf(pk))}</button>` : ''}${adultSet()}<h2>Đổi mã của ${h(nameOf(adult))}</h2><form data-f="newpin" class="form"><label for="p1">Mã mới, 6 số</label><input id="p1" type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" required autocomplete="off"><label for="p3">Nhập lại mã mới</label><input id="p3" type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" required autocomplete="off"><button class="btn alt">Đổi mã</button></form>`; },
 };
 function reportText(k, from) { const W = report(k, from); return [`${nameOf(k)} tuần ${dm(from)} đến ${dm(addDays(from, 6))}`, `Ghé ${W.active} ngày, chơi ${W.game} phút, nghe ${W.cards.length} chuyện, chơi ${W.dau} trận với cả nhà.`, ...advice(k, W).map(x => '- ' + x)].join('\n'); }
@@ -314,7 +326,7 @@ document.addEventListener('click', async e => {
     case 'teach': return startTeach();
     case 'tmore': T.step++; render(); return document.querySelector('.steps li:last-child')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     case 'tsay': return sayVN([T.L.t, ...T.L.s.slice(0, T.step), ...(T.step >= T.L.s.length && T.L.eg ? ['Ví dụ. ' + T.L.eg] : [])].join('. '));
-    case 'ten': return say(T.L.sp);
+    case 'ten': return say(T.i >= 0 ? T.ps[T.i].sp : T.L.sp);
     case 'ttry': T.i = 0; render(); return scrollTo(0, 0);
     case 'tnext': T.i++; T.ans = null; if (T.i >= T.ps.length) endTeach(); render(); return scrollTo(0, 0);
     case 'tagain': T.i = -1; T.ans = null; T.step = T.L.s.length; render(); return scrollTo(0, 0);
@@ -345,6 +357,6 @@ document.addEventListener('submit', e => {
     toast('Đã lưu'); render();
   }
 });
-addEventListener('kkpp-data', () => { if (view === 'lock') return render(); if (kid) awardNew(kid); const a = document.activeElement; if (['home', 'win', 'who', 'play', 'more', 'on'].includes(view) || (view === 'parent' && parentOk && tab === 'now' && !/INPUT|TEXTAREA/.test(a?.tagName))) render(); });
+addEventListener('kkpp-data', () => { if (view === 'lock') return render(); if (kid) awardNew(kid); const a = document.activeElement; if (['home', 'win', 'who', 'play', 'more', 'on'].includes(view) || (view === 'anh' && !AH && !KD) || (view === 'parent' && parentOk && tab === 'now' && !/INPUT|TEXTAREA/.test(a?.tagName))) render(); });
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel=manifest]') && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 

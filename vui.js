@@ -3,7 +3,8 @@ const lop = w => w === 'p' && lopCua('p') < 7 ? 'p' : 'k';
 // Mỗi trò rèn điều gì: chỉ ba mẹ thấy, trong mục Con dạo này
 const REN = {
   xao: 'Khoa học, lịch sử, địa lý và cách nghi ngờ tin lạ', tiem: 'Tính nhẩm, tiền thối, phần trăm', mau: 'Tỉ lệ và phân số', battuong: 'Góc phản xạ, tính trước đường đi', khoi: 'Hình khối và xoay hình trong đầu', truot: 'Tính trước nhiều bước', chu: 'Từ tiếng Anh và chính tả',
-  the: 'Từ tiếng Anh và trí nhớ', tinh: 'Kỹ năng sống', tho: 'Thở chậm, tự làm dịu mình', mua: 'Nghỉ ngơi',
+  uno: 'Quan sát, tính trước, tên màu và số tiếng Anh', tl: 'Nhớ bài, đoán xác suất, biết lúc nào nên giữ',
+  the: 'Từ tiếng Anh và trí nhớ', tinh: 'Kỹ năng sống', tho: 'Thở chậm, tự làm dịu mình', mua: 'Nghỉ ngơi', yoga: 'Giãn cơ, giữ thăng bằng, thở chậm',
 };
 // Câu | thật (1) hay xạo (0) | giải thích
 const XAO = `Sao Kim nóng hơn Sao Thủy, dù nằm xa Mặt Trời hơn|1|Sao Kim có lớp khí dày như cái mền, giữ nhiệt lại nên nóng khoảng 465 độ.
@@ -171,7 +172,7 @@ Object.assign(GAMES, {
 });
 
 // Kỷ lục của từng người trong nhà
-const THAP = ['the'], DONVI = { the: 'lượt lật', battuong: 'bàn', khoi: 'khối', truot: 'màn', xao: 'câu trúng', tiem: 'khách vui', mau: 'màu', chu: 'chữ liền' };
+const THAP = ['the'], DONVI = { the: 'lượt lật', battuong: 'bàn', khoi: 'khối', truot: 'màn', xao: 'câu trúng', tiem: 'khách vui', mau: 'màu', chu: 'chữ liền', uno: 'ván thắng liền', tl: 'ván thắng liền' };
 const kyLuc = (w, g) => EV.reduce((b, e) => e.kid === w && e.t === 'game' && e.d.g === g && e.d.best != null ? (b == null ? e.d.best : THAP.includes(g) ? Math.min(b, e.d.best) : Math.max(b, e.d.best)) : b, null);
 const xepNha = (g, them) => NHA.map(w => { const k = kyLuc(w, g), t = them?.[0] === w ? them[1] : null; return [w, k == null ? t : t == null ? k : THAP.includes(g) ? Math.min(k, t) : Math.max(k, t)]; }).filter(x => x[1] != null).sort((a, b) => THAP.includes(g) ? a[1] - b[1] : b[1] - a[1]);
 const nhatNha = g => xepNha(g)[0];
@@ -180,10 +181,10 @@ const dauBang = L => L.filter(x => x[1] === L[0][1]).map(x => h(nameOf(x[0]))).j
 // Bảng nhỏ dưới mỗi trò, tính luôn ván đang chơi
 const bangNha = (g, w, best) => { if (!DONVI[g]) return ''; const L = xepNha(g, best == null ? null : [w, best]); return L.length ? `<div class="nhat"><b>Nhất nhà: ${dauBang(L)}</b>${L.map(x => `<span>${h(nameOf(x[0]))}: ${vn(x[1])} ${DONVI[g]}</span>`).join('')}</div>` : '<p class="muted nhat">Chưa ai có điểm trò này, mình mở hàng đi!</p>'; };
 // Một danh sách chung cho cả nhà. Trò ở nhóm nghỉ mở hoài, không tính giờ.
-const DS_TRO = ['battuong', 'xao', 'khoi', 'truot', 'tiem', 'mau', 'chu', 'the', 'tinh'];
+const DS_TRO = ['uno', 'tl', 'battuong', 'xao', 'khoi', 'truot', 'tiem', 'mau', 'chu', 'the', 'tinh'];
 // Hỏi nhanh trò này sao, hai tuần mới hỏi lại. Dựa vào đây và số lần chơi để biết trò nào cần thay.
 const CHAM = ['Vui', 'Dễ quá', 'Khó quá', 'Chán'];
 const daCham = (w, g) => EV.some(e => e.kid === w && e.t === 'cham' && e.d.g === g && e.d.date > addDays(ymd(), -14));
 const hoiTro = (g, w) => DS_TRO.includes(g) && !daCham(w, g) ? `<div class="cham"><span>Trò này sao?</span>${CHAM.map((n, i) => `<button class="chip" data-cham="${i}">${n}</button>`).join('')}</div>` : '';
 const oTro = (g, mo = true) => { const G = GAMES[g], L = DONVI[g] ? xepNha(g) : []; return `<button data-game="${g}" class="gm ${g}" ${mo ? '' : 'disabled'}><b>${G.n}</b><span>${G.d}</span>${L.length ? `<em>Nhất nhà: ${dauBang(L)}, ${vn(L[0][1])} ${DONVI[g]}</em>` : ''}</button>`; };
-const phongTro = (w, mo = true) => `<div class="games">${DS_TRO.map(g => oTro(g, mo)).join('')}</div><h2>Nghỉ một chút</h2><div class="games">${oTro('mua')}${oTro('tho')}</div>`;
+const phongTro = (w, mo = true) => `<div class="games">${DS_TRO.map(g => oTro(g, mo)).join('')}</div><h2>Nghỉ một chút</h2><div class="games">${oTro('yoga')}${oTro('mua')}${oTro('tho')}</div>`;
