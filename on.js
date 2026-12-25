@@ -82,7 +82,7 @@ const NHAN = ['chưa thử', 'đang quen', 'chắc rồi'];
 V.more = () => {
   const B = baiHomNay(kid), S = sapThi(kid);
   return shell(`<h1>Tủ sách</h1><p>Lúc nào con tự muốn xem lại thì ghé. Không ai nhắc.</p><div class="duo">${B.bai.length && !dangNghi() ? `<button class="tile story" data-o="homnay"><small>Ở lớp tuần này</small><b>${h(B.bai.map(t => t[2]).join(' · '))}</b><span>${B.xong ? 'Hôm nay ghé rồi, muốn nữa thì cứ vào' : `Chừng ${B.phut || 5} phút`}</span></button>` : ''}<button class="tile story" data-go="on"><small>${KY[S.ky].n}</small><b>Góc ôn thi</b><span>Nhớ nhanh, luyện thử, thi thử</span></button></div>
-  ${MON.map(m => { const L = chuongCua(kid, m).filter(t => isOpen(kid, t[0])); return L.length ? `<h2>${SUBJ[m]}</h2><div class="chips">${L.map(t => `<button class="chip" data-o="ch" data-id="${t[0]}">${h(t[2])}</button>`).join('')}</div>` : ''; }).join('')}`, 'play');
+  ${MON.map(m => { const L = chuongCua(kid, m).filter(t => isOpen(kid, t[0])); return L.length ? `<h2>${SUBJ[m]}</h2><div class="chips">${L.map(t => `<button class="chip" data-o="ch" data-id="${t[0]}">${h(t[2])}</button>`).join('')}</div>` : ''; }).join('')}`, 'home');
 };
 const theNho = id => (TEACH[id] || []).map(L => `<article class="nho"><h3>${fmt(L.t)}</h3><ul>${L.s.map(s => `<li>${fmt(s)}</li>`).join('')}</ul>${L.eg ? `<p><b>Ví dụ:</b> ${fmt(L.eg)}</p>` : ''}</article>`).join('') || (UNITS[kid].find(u => u.id === id)?.v || []).map(([en, vi]) => `<button class="chip" data-o="doc" data-en="${h(en)}"><b>${h(en)}</b> ${h(vi)}</button>`).join('');
 // arg = { ids, t, ve }: xem nhanh một hay nhiều chương
@@ -99,7 +99,7 @@ V.on = () => {
   const ky = kyOn(), D = dangDo();
   return shell(`<button class="x" data-go="more">Tủ sách</button><h1>Góc ôn thi</h1><div class="tabs small">${Object.keys(KY).map(x => `<button data-o="ky" data-v="${x}" aria-pressed="${x === ky}">${KY[x].n}</button>`).join('')}</div>
   <p>Các trường thường thi khoảng ${khoang(ky)}. Có lịch thật thì con ghi vào từng môn.</p>${D ? `<div class="note"><b>Đang làm dở đề ${SUBJ[D.mon]}</b><div class="row"><button class="btn" data-o="lamtiep">Làm tiếp</button><button class="x" data-o="boda">Bỏ đề này</button></div></div>` : ''}
-  <div class="duo">${MON.map(m => { const L = trongKy(kid, ky, m), n = ngayThi(kid, ky, m), chac = L.filter(t => mucDo(kid, t[0]) === 2).length; return L.length ? `<button class="tile" data-o="mon" data-v="${m}"><b>${SUBJ[m]}</b><span>${n ? `Thi ngày ${dm(n)}` : `${L.length} phần`}${chac ? `, chắc ${chac}` : ''}</span></button>` : ''; }).join('')}</div>`, 'play');
+  <div class="duo">${MON.map(m => { const L = trongKy(kid, ky, m), n = ngayThi(kid, ky, m), chac = L.filter(t => mucDo(kid, t[0]) === 2).length; return L.length ? `<button class="tile" data-o="mon" data-v="${m}"><b>${SUBJ[m]}</b><span>${n ? `Thi ngày ${dm(n)}` : `${L.length} phần`}${chac ? `, chắc ${chac}` : ''}</span></button>` : ''; }).join('')}</div>`, 'home');
 };
 V.onmon = () => {
   const ky = kyOn(), m = ON.mon, L = trongKy(kid, ky, m), C0 = daChon(ky, m), n = ngayThi(kid, ky, m), T = state(kid).thi.filter(x => x.mon === m && x.ky === ky && x.y === namHoc());
@@ -107,7 +107,7 @@ V.onmon = () => {
   <p>Chọn phần cô báo sẽ thi. Phần nào không thi thì chạm để bỏ ra.</p><div class="chuong">${L.map(t => { const on = !ON.bo[ky + t[0]], d = mucDo(kid, t[0]); return `<div><button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-o="tick" data-id="${t[0]}">${h(t[2])}</button><em class="d${d}">${NHAN[d]}</em><button class="x" data-o="ch" data-id="${t[0]}" data-ve="onmon">Nhớ nhanh</button></div>`; }).join('')}</div>
   <div class="duo"><button class="tile" data-o="nhohet" ${C0.length ? '' : 'disabled'}><b>Nhớ nhanh cả phần này</b><span>Ý chính gom lại một trang</span></button><button class="tile" data-o="luyen" ${C0.length ? '' : 'disabled'}><b>Luyện 8 câu</b><span>Sai thì được giảng lại liền</span></button><button class="tile story" data-o="thi" data-v="nhanh" ${C0.length ? '' : 'disabled'}><b>Thử nhanh</b><span>10 câu, làm hết rồi mới xem đáp án</span></button><button class="tile story" data-o="thi" data-v="that" ${C0.length ? '' : 'disabled'}><b>Thi thử như thật</b><span>Đủ các phần giống đề ở trường, khoảng ${DE[m].ph} phút</span></button></div>
   ${T.length ? `<h2>Mấy lần con đã thử</h2><p>Chỗ này chỉ con thấy.</p><div class="lanthi">${T.slice(-8).map(x => `<p><b>${vn(x.diem)}</b><span>${dm(x.date)}<br>${x.kieu === 'that' ? 'như thật' : 'nhanh'}</span></p>`).join('')}</div>` : ''}
-  <h2>Ngày thi thật</h2><label for="nt">Ngày cô báo thi ${SUBJ[m]}</label><input id="nt" type="date" data-nt="${ky}:${m}" value="${n}" class="ngan"><p class="muted">Câu hỏi ở đây do trang tự soạn theo chương trình, không phải đề của trường. Đề cương cô phát vẫn là số một.</p>`, 'play');
+  <h2>Ngày thi thật</h2><label for="nt">Ngày cô báo thi ${SUBJ[m]}</label><input id="nt" type="date" data-nt="${ky}:${m}" value="${n}" class="ngan"><p class="muted">Câu hỏi ở đây do trang tự soạn theo chương trình, không phải đề của trường. Đề cương cô phát vẫn là số một.</p>`, 'home');
 };
 
 // ----- Thi thử. Cấu trúc theo mẫu đề Bộ GD&ĐT gợi ý ở Công văn 7991: trắc nghiệm, đúng sai, trả lời ngắn, tự luận -----

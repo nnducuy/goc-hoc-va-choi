@@ -233,3 +233,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 @media(max-width:420px){.tay.uno{gap:8px 3px}.tay .lau{width:44px;height:64px;border-width:3px}}
 .par:has(.ban) .tabs{display:none}.gm.yoga{background:#d5efe0}.yoga{max-width:560px;margin:auto}.que{width:min(100%,380px);background:var(--soft);border-radius:22px;color:var(--ink)}.yoga .big{font-size:20px}.yoga h2{margin:14px 0 6px}
 .lesson textarea+.row{margin-top:14px}
+.truyen small{display:block;font-weight:600;opacity:.75;margin-bottom:4px}.truyen p{font-size:18px;line-height:1.6;max-width:62ch}.truyen .y{font-weight:700;font-size:20px;background:var(--soft);border-radius:12px;padding:14px 16px}#truyen,#thach{scroll-margin-top:12px}
+.hinhanh svg,.baike svg{width:100%;max-width:420px;height:auto;display:block;border-radius:10px;margin-bottom:12px}
+.cacbai{margin-top:12px}.cacbai summary{min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline;cursor:pointer}

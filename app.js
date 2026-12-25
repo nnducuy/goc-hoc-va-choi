@@ -42,7 +42,8 @@ function drawFrom(k, topics, n) {
   return out;
 }
 // ----- Điều hướng -----
-function go(v, a = null) { clean?.(); clean = null; view = v; arg = a; render(); scrollTo(0, 0); }
+// Mọi trò chơi nằm chung một chỗ: Cả nhà, mục Chơi và thách đấu
+function go(v, a = null) { clean?.(); clean = null; if (v === 'play') { sub = 'dau'; DU = null; v = 'nha'; } view = v; arg = a; render(); scrollTo(0, 0); }
 const nhoVao = w => LS.set('vao', { w, p: maCua(w) });
 const conPhien = () => { const w = parentOk ? adult : unlocked; return !w || LS.get('vao', null)?.p === maCua(w); };
 function dangXuat() { if (XEM) return location.reload(); LS.set('vao', null); parentOk = false; adult = kid = unlocked = null; C = F5 = DU = U = QZ = null; Q = T = null; hush(); go('who'); }
@@ -111,7 +112,7 @@ document.addEventListener('keydown', e => { if (view !== 'lock' || !K) return; i
 // Mở lại sau một lúc thì vẽ lại trang chính, để qua ngày mới là thấy bài mới
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away = Date.now(); else { if (Date.now() - away > 6e5 && view === 'home') render(); away = 0; } });
 function asleep() { if (XEM) return false; const s = state(kid).set; if (!s.lock || !/^\d\d:\d\d$/.test(s.sleep)) return false; const n = new Date(), t = `${pad(n.getHours())}:${pad(n.getMinutes())}`; return t >= s.sleep || t < '05:00'; }
-const NAV = [['home', 'Thư giãn', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['anh', 'Tiếng Anh', 'M3 4h9v7H7l-3 3v-3H3zM14 8h3v6h-1v3l-3-3h-4v-1'], ['play', 'Chơi', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z'], ['nha', 'Cả nhà', 'M3 4h14v9H9l-4 4v-4H3z'], ['win', 'Bộ sưu tập', 'M6 3h8v5a4 4 0 0 1-8 0zM9 12h2v3h3v2H6v-2h3zM3 4h3v4H4zM14 4h3l-1 4h-2z']];
+const NAV = [['home', 'Thư giãn', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['anh', 'Tiếng Anh', 'M3 4h9v7H7l-3 3v-3H3zM14 8h3v6h-1v3l-3-3h-4v-1'], ['nha', 'Chơi, cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z'], ['win', 'Bộ sưu tập', 'M6 3h8v5a4 4 0 0 1-8 0zM9 12h2v3h3v2H6v-2h3zM3 4h3v4H4zM14 4h3l-1 4h-2z']];
 const shell = (body, on) => { const S = state(kid); return `<header class="top"><p class="me">${kid === 'k' ? robot(12, 'ava') : squishy(4, 'vui', 'ava')}<span><b>${h(nameOf(kid))}</b><small>Góc nhà mình</small></span></p><div class="phai"><p class="purse">${star}<b>${S.stars}</b><span>sao</span></p>${nutRa}</div></header><main>${body}</main><nav>${NAV.map(([v, n, p]) => `<button data-go="${v}" ${v === on ? 'aria-current="page"' : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${p}"/></svg>${n}${v === 'nha' ? `<span class="bdg">${huyHieu()}</span>` : ''}</button>`).join('')}</nav>`; };
 
 V.who = () => `<div class="who"><h1>Ai đang dùng máy này?</h1><button class="pk" data-kid="k"><span>${robot(state('k').stage)}</span><b>${h(nameOf('k'))}</b><small>Robot có ${state('k').stage} trên 12 bộ phận</small></button><button class="pp" data-kid="p"><span class="trio">${[0, 2, 4].map(i => squishy(i)).join('')}</span><b>${h(nameOf('p'))}</b><small>Kệ có ${state('p').stage} trên 12 bạn squishy</small></button><div class="pa">${['b', 'm'].map(x => `<button data-adult="${x}"><b>${h(nameOf(x))}</b><small>Trò chuyện, chơi, thư giãn</small></button>`).join('')}</div></div>`;
@@ -125,14 +126,14 @@ V.home = () => {
   return shell(`<section class="hero"><div class="say"><h1>${chao()}, ${h(nameOf(kid))}</h1><p>${anhXong(kid) ? 'Hôm nay con xong hết rồi. Giờ thích gì thì làm nấy.' : 'Mỗi ngày chỉ có một việc nhỏ là tiếng Anh. Còn lại con thích gì?'}</p>${kid === 'k' ? robot(S.stage) : squishy(S.stage - 1)}</div><div class="face9 sau">${MUON.map(([m, n, c, q]) => `<button data-muon="${m}" style="--c:${CUBE[c]}" class="done">${kid === 'p' ? squishy(q) : ''}<b>${n}</b></button>`).join('')}</div></section>
   ${S.set.note ? `<section class="note"><b>Ba mẹ nhắn</b><p>${h(S.set.note)}</p></section>` : ''}
   <section class="world">${oAnhNha()}</section>${homeWorld()}${homeOn()}${nhaTiles()}
-  <section class="duo"><button class="tile" data-go="diary"><b>${today().mood != null ? `Hôm nay con ${FACE[today().mood].toLowerCase()}` : 'Muốn kể gì không?'}</b><span>${today().mood != null ? 'Đổi ý hay kể thêm thì chạm vào đây' : 'Chuyện vui, chuyện bực, gì cũng được'}</span></button></section>`, 'home');
+  <section class="duo"><button class="tile" data-go="diary"><b>${today().mood != null ? `Hôm nay con ${FACE[today().mood].toLowerCase()}` : 'Muốn kể gì không?'}</b><span>${today().mood != null ? 'Đổi ý hay kể thêm thì chạm vào đây' : 'Chuyện vui, chuyện bực, gì cũng được'}</span></button></section><p class="cuoi"><button class="x" data-go="more">Tủ sách và góc ôn thi, khi nào cần thì vào</button></p>`, 'home');
 };
 function lamGi(m) {
   if (m === 'cuoi') return moTro('xao');
   if (m === 'choi') return moTro(pick(DS_TRO.filter(g => g !== 'xao')));
   if (m === 'yen') return go('game', pick(['mua', 'tho']));
   if (m === 'duoi') return go('move', pick(MOVES));
-  if (m === 'ranh') { sub = 'dau'; DU = null; return go('nha'); }
+  if (m === 'ranh') { sub = 'dau'; DU = null; go('nha'); document.getElementById('thach')?.scrollIntoView(); return; }
   const x = todayCards(kid), c = x.next[0] || x.more[0]; if (!c) return go('world'); openCard(kid, c.id); autoDoc();
 }
 const moTro = g => choAnh() ? (toast('Xong tiếng Anh hôm nay là trò chơi mở cửa liền.'), go('anh')) : gameLeft() > 0 ? go('game', g) : (toast('Hôm nay mắt nhìn màn hình đủ rồi. Nghe chuyện hoặc nằm nghe mưa nha.'), go('play'));
@@ -211,7 +212,6 @@ V.move = () => `<div class="end">${kid === 'k' ? robot(state(kid).stage) : squis
 V.diary = () => `<div class="lesson"><button class="x" data-go="home">Thoát</button><h1>Hôm nay con thấy sao?</h1><p>Ba mẹ đọc được chỗ này. Không muốn viết thì chọn khuôn mặt thôi cũng được.</p><div class="moods">${FACE.map((n, i) => `<button data-mood="${i}" aria-pressed="${arg?.m === i}">${face(i)}<span>${n}</span></button>`).join('')}</div><label for="dn">Kể thêm nếu con muốn</label><textarea id="dn" rows="4" maxlength="500">${h(arg?.t || '')}</textarea><button class="btn" data-a="diaried">Lưu lại</button></div>`;
 
 const gameLeft = () => kid ? Math.max(0, state(kid).set.choiMin * 60 - today().game) : Infinity;
-V.play = () => { const cho = choAnh(), mo = gameLeft() > 0 && !cho; return shell(`<h1>Phòng chơi</h1>${cho ? `<section class="note"><b>Còn ${Math.ceil((mucGiay(kid) - giayNay(kid)) / 60)} phút tiếng Anh nữa là mở cửa</b><p>Làm mấy lần cũng được, xong là chơi.</p><button class="btn" data-go="anh">Vào tiếng Anh</button></section>` : ''}${mo || cho ? '' : '<p class="note">Hôm nay mắt nhìn màn hình đủ rồi. Mai chơi tiếp, giờ nằm nghe mưa hoặc rủ ai đó ra sân nha.</p>'}${phongTro(kid, mo)}<p class="cuoi"><button class="x" data-go="more">Tủ sách và góc ôn thi, khi nào cần thì vào</button></p>`, 'play'); };
 V.game = () => `<div class="play"><header><button class="x" data-a="nghi">Nghỉ chơi</button><b>${GAMES[arg].n}</b><span></span></header><div id="stage"></div><div id="kl"></div></div>`;
 after.game = () => {
   const G = GAMES[arg], g = arg, left = gameLeft(), w = kid || adult, bang = () => { document.getElementById('kl').innerHTML = bangNha(g, w, best) + hoiTro(g, w); }; let t0 = Date.now(), nghi = 0; let saved = false, best = null; const thap = THAP.includes(g);
@@ -244,7 +244,7 @@ V.parent = () => {
   const F = family(), N = h(nameOf(adult)), O = adult === 'b' ? 'm' : 'b', six = 'type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" required autocomplete="off"', back = '<button class="x" data-go="who">Đổi người</button>';
   if (!parentOk && F['pin_' + adult]) return `<div class="pin">${back}<h1>Chào ${N}</h1><form data-f="pin"><label for="p2">Nhập mã 6 số của ${N}</label><input id="p2" ${six}><button class="btn">Vào</button></form>${F['pin_' + O] ? `<p class="muted">Quên mã thì nhờ ${h(nameOf(O))} vào Cài đặt, bấm xóa mã của ${N}.</p>` : ''}</div>`;
   if (!parentOk) return `<div class="pin">${back}<h1>${N} tạo mã riêng</h1><p>Mã này mở phần của ${N}, có những điều chỉ ba mẹ nên thấy. Đừng cho các con biết.</p><form data-f="newpin"><label for="p1">Mã mới, 6 số</label><input id="p1" ${six}><label for="p3">Nhập lại mã mới</label><input id="p3" ${six}><button class="btn">Tạo mã</button></form>${KKPP.api || NET().api ? '<p><button class="btn alt" data-go="join">Đã tạo mã ở máy khác? Kết nối máy này</button></p>' : ''}</div>`;
-  return `<div class="par"><header><p class="me">${ava(adult)}<span><b>${N}</b><small>Đang vào với vai trò ${adult === 'b' ? 'ba' : 'mẹ'}</small></span></p>${nutRa}</header><div class="tabs">${[['now', 'Hôm nay'], ['nha', `Cả nhà<span class="bdg">${huyHieu()}</span>`], ['anh', 'Tiếng Anh'], ['hoc', 'Cho mình'], ['rep', 'Con dạo này'], ['lon', 'Lớn lên'], ['suc', 'Sức khỏe'], ['set', 'Cài đặt']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${P[tab]()}</div>`;
+  return `<div class="par"><header><p class="me">${ava(adult)}<span><b>${N}</b><small>Đang vào với vai trò ${adult === 'b' ? 'ba' : 'mẹ'}</small></span></p>${nutRa}</header><div class="tabs">${[['now', 'Hôm nay'], ['nha', `Chơi, cả nhà<span class="bdg">${huyHieu()}</span>`], ['anh', 'Tiếng Anh'], ['hoc', 'Cho mình'], ['rep', 'Con dạo này'], ['lon', 'Lớn lên'], ['suc', 'Sức khỏe'], ['set', 'Cài đặt']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${P[tab]()}</div>`;
 };
 V.join = () => `<div class="pin">${mustJoin() ? '' : '<button class="x" data-go="who">Quay lại</button>'}<h1>Kết nối máy này</h1>${mustJoin() ? '<p>Nhờ ba mẹ nhập mã gia đình. Mỗi máy chỉ cần nhập một lần.</p>' : ''}${netForm()}</div>`;
 const netForm = () => { if (KKPP.trial) return '<p>Đây là bản dùng thử nên kết quả chỉ nằm trên máy này. Bản chính thức sẽ nối các máy trong nhà với nhau ở mục này.</p>'; const n = NET(), last = LS.get('last', 0); return `<form data-f="net">${KKPP.api ? '' : `<label for="api">Địa chỉ bộ đồng bộ (bắt đầu bằng https://script.google.com)</label><input id="api" type="url" value="${h(n.api)}" autocomplete="off">`}<label for="code">Mã gia đình</label><input id="code" type="password" value="${h(n.code)}" autocomplete="off"><button class="btn">${n.code ? 'Kết nối lại' : 'Kết nối'}</button></form><p class="muted">${syncErr ? `Chưa đồng bộ được: ${h(syncErr)}` : last ? `Đồng bộ lần cuối ${new Date(last).toLocaleString('vi-VN')}` : 'Chưa kết nối. Kết quả đang chỉ nằm trên máy này.'}</p>`; };
@@ -295,7 +295,7 @@ document.addEventListener('click', async e => {
   if (d.kid) { parentOk = false; unlocked = null; if (!anyPin()) return toast('Ba hoặc mẹ vào tạo mã trước, rồi con tạo mã của con nha'); kid = d.kid; adult = null; return go('home'); }
   if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = null; DU = null; kid = null; return go('parent'); }
   if (d.n) return lockKey(d.n);
-  if (d.go) { C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
+  if (d.go) { if (d.go === 'nha') sub = chuaDoc() ? 'chat' : 'dau'; C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
   if (d.muon) return lamGi(d.muon);
   if (d.tq != null) { const p = T.ps[T.i]; T.ans = p.op[+d.tq]; const ok = T.ans === p.a; if (ok) T.c++; T.r.push([p.key, ok ? 1 : 0, p.subj, p.topic]); return render(); }
   if (d.copyt) { const s = spots(d.k, addDays(ymd(), -30), ymd())[+d.copyt - 1]; return copyText(teacherMsg(d.k, s), b); }
@@ -320,7 +320,7 @@ document.addEventListener('click', async e => {
     case 'ra': if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Chạm lần nữa để thoát'; return; } return dangXuat();
     case 'forgot': if (!state(kid).set.forgot) emit(kid, 'set', { v: { forgot: 1 } }); K.msg = 'Đã báo ba mẹ. Nhờ ba hoặc mẹ vào mục Hôm nay, bấm xóa mã cũ rồi con tạo mã mới.'; return render();
     case 'quit': return go(Q.ve || 'more');
-    case 'nghi': return kid ? go('play') : go('parent');
+    case 'nghi': if (kid) return go('play'); sub = 'dau'; DU = null; tab = 'nha'; return go('parent');
     case 'say': return say(Q.qs[Q.i].sp);
     case 'next': Q.i++; Q.ans = null; Q.t = Date.now(); if (Q.i >= Q.qs.length) return finish(); render(); return scrollTo(0, 0);
     case 'teach': return startTeach();

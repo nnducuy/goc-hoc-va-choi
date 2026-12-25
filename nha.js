@@ -1,17 +1,17 @@
 // Cả nhà cùng học: chuyện hay mỗi ngày, đố vui cả nhà, sức khỏe của con, báo cáo tháng và năm.
 // Nội dung nằm trong moi.json, được cập nhật định kỳ. Mỗi mục đều ghi nguồn.
-const CAT = { thegioi: 'Thế giới', vietnam: 'Việt Nam', que: 'Miền Tây', khoahoc: 'Khoa học', thiennhien: 'Thiên nhiên', congnghe: 'Công nghệ', thethao: 'Thể thao', nghethuat: 'Khéo tay', cuocsong: 'Cuộc sống', vieccuaba: 'Việc của ba', quan: 'Quán của mẹ', nuoicon: 'Làm ba mẹ', giaitri: 'Phim và nhạc', dulich: 'Du lịch', choo: 'Chỗ ở cho khách', yoga: 'Yoga', suckhoe: 'Sức khỏe', lamdep: 'Làm đẹp', nhacua: 'Nhà cửa', tien: 'Tiền bạc', sangche: 'Sáng chế', cothe: 'Cơ thể mình', meohay: 'Mẹo hay', banbe: 'Bạn bè' };
+const CAT = { thegioi: 'Thế giới', vietnam: 'Việt Nam', que: 'Miền Tây', khoahoc: 'Khoa học', thiennhien: 'Thiên nhiên', congnghe: 'Công nghệ', thethao: 'Thể thao', nghethuat: 'Khéo tay', cuocsong: 'Cuộc sống', vieccuaba: 'Việc của ba', quan: 'Quán của mẹ', nuoicon: 'Làm ba mẹ', giaitri: 'Phim và nhạc', dulich: 'Du lịch', choo: 'Chỗ ở cho khách', yoga: 'Yoga', suckhoe: 'Sức khỏe', lamdep: 'Làm đẹp', nhacua: 'Nhà cửa', tien: 'Tiền bạc', sangche: 'Sáng chế', cothe: 'Cơ thể mình', meohay: 'Mẹo hay', banbe: 'Bạn bè', nhiepanh: 'Nhiếp ảnh' };
 const ALL = ['k', 'p', 'b', 'm'];
 const LIKE = { k: ['congnghe', 'sangche', 'thethao', 'khoahoc'], p: ['nghethuat', 'banbe', 'cothe', 'sangche', 'thiennhien'] };
 const so = (x, n = 1) => x.toFixed(n).replace('.', ',');
 const who4 = nameOf;
-let NEWS = { updated: '', items: [], quiz: {}, su: [], xao: [], that: [] }, newsAt = 0;
+let NEWS = { updated: '', items: [], quiz: {}, su: [], xao: [], truyen: [] }, newsAt = 0;
 async function loadNews() {
   if (Date.now() - newsAt < 36e5) return;
   try {
     const r = await fetch('moi.json', { cache: 'no-cache' }); if (!r.ok) return;
     const j = await r.json(); if (!Array.isArray(j.items)) return;
-    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {}, that: Array.isArray(j.that) ? j.that : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
+    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {}, truyen: Array.isArray(j.truyen) ? j.truyen : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
     if (['home', 'world'].includes(view) || (view === 'parent' && parentOk && ['now', 'hoc'].includes(tab) && !C && !F5 && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName))) render();
   } catch {}
 }
@@ -22,11 +22,11 @@ function seen(w) { const o = {}; for (const e of EV) if (e.kid === w && e.t === 
 const byId = id => NEWS.items.find(x => x.id === id);
 // Mỗi ngày 2 chuyện cho con, 3 mục cho ba mẹ. Tin mới đi trước, chuyện không cũ đi lấp chỗ trống.
 function todayCards(w) {
-  const S = seen(w), t = ymd(), n = 'bm'.includes(w) ? 3 : 2, doneN = Object.values(S).filter(d => d.date === t && byId(d.id)?.for.includes(w)).length;
+  const S = seen(w), t = ymd(), n = 'bm'.includes(w) ? 3 : 2, doneN = Object.values(S).filter(d => d.date === t && byId(d.id)?.for.includes(w) && byId(d.id).cat !== 'nhiepanh').length;
   // Ba mẹ: mỗi ngày một mục công việc, một mục sức khỏe hoặc chăm mình, một mục sở thích hay chuyện nhà.
   // Con có chuyện riêng viết cho tuổi của con, ba mẹ không đọc chung.
   const nhom = x => ['vieccuaba', 'quan', 'choo', 'tien'].includes(x.cat) ? 'viec' : ['suckhoe', 'yoga', 'lamdep'].includes(x.cat) ? 'khoe' : 'gu', fresh = x => x.until ? 0 : 1;
-  const left = NEWS.items.filter(x => x.for.includes(w) && !S[x.id] && x.d <= t && (!x.until || x.until >= t)).sort((a, b) => fresh(a) - fresh(b) || (fresh(a) ? 0 : a.until < b.until ? -1 : a.until > b.until ? 1 : 0) || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  const left = NEWS.items.filter(x => x.cat !== 'nhiepanh' && x.for.includes(w) && !S[x.id] && x.d <= t && (!x.until || x.until >= t)).sort((a, b) => fresh(a) - fresh(b) || (fresh(a) ? 0 : a.until < b.until ? -1 : a.until > b.until ? 1 : 0) || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
   // Con: một chuyện đúng gu trước, rồi một chuyện khác để biết thêm điều mới
   const like = left.find(x => (LIKE[w] || []).includes(x.cat));
   const lon = () => { const roi = new Set(Object.values(S).filter(d => d.date === t).map(d => byId(d.id)).filter(Boolean).map(nhom)), rieng = [...left].sort((a, b) => a.for.length - b.for.length), dau = ['viec', 'khoe', 'gu'].filter(g => !roi.has(g)).map(g => rieng.find(x => nhom(x) === g)).filter(Boolean); return [...dau, ...rieng.filter(x => !dau.includes(x))]; };
@@ -50,14 +50,14 @@ function cardHtml() {
   const { x, step, g, c, w } = C, n = x.s.length, bm = 'bm'.includes(w);
   const top = `<div class="row between"><button class="x" data-a="cquit">Thoát</button>${voiceOK ? `<button class="chip ${autoOn() ? 'on' : ''}" data-a="ctudoc" aria-pressed="${autoOn()}">${autoOn() ? 'Đang tự đọc' : 'Tự đọc: tắt'}</button>` : ''}</div><p class="sub">${h(CAT[x.cat] || '')}</p>`;
   if (step < 0) return `<div class="lesson story">${top}<p>Đoán thử trước, sai cũng không sao.</p><h1>${h(x.g[0])}</h1>${opsOf(C.go, x.g[1], null, 'cg')}</div>`;
-  if (step < n) return `<div class="lesson story">${top}<h1>${h(x.t)}</h1><p class="guess ${g === x.g[1] ? 'ok' : ''}">${g === x.g[1] ? 'Đoán trúng!' : `Đáp án: ${h(x.g[1])}.`}</p><div class="pips" role="img" aria-label="Ý ${step + 1} trên ${n}">${x.s.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div><p class="big">${h(x.s[step])}</p><div class="row"><button class="btn" data-a="cnext">${step < n - 1 ? 'Rồi sao nữa?' : 'Đố ngược lại nè'}</button>${voiceOK ? '<button class="btn alt" data-a="cdoc">Đọc lại</button>' : ''}</div></div>`;
+  if (step < n) return `<div class="lesson story">${top}<h1>${h(x.t)}</h1><p class="guess ${g === x.g[1] ? 'ok' : ''}">${g === x.g[1] ? 'Đoán trúng!' : `Đáp án: ${h(x.g[1])}.`}</p><div class="pips" role="img" aria-label="Ý ${step + 1} trên ${n}">${x.s.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>${HINH[x.hinh] ? `<div class="hinhanh">${HINH[x.hinh]}</div>` : ''}<p class="big">${h(x.s[step])}</p><div class="row"><button class="btn" data-a="cnext">${step < n - 1 ? 'Rồi sao nữa?' : 'Đố ngược lại nè'}</button>${voiceOK ? '<button class="btn alt" data-a="cdoc">Đọc lại</button>' : ''}</div></div>`;
   if (c == null || step === n) return `<div class="lesson story">${top}<h1>${h(x.c[0])}</h1>${opsOf(C.co, x.c[1], c, 'cc')}${c != null ? `<div class="fb ${c === x.c[1] ? 'ok' : ''}"><b>${c === x.c[1] ? 'Chính xác!' : `Đáp án là: ${h(x.c[1])}`}</b><p></p><button class="btn" data-a="cend">Tiếp</button></div>` : ''}</div>`;
-  return `<div class="lesson story">${top}<h1>${bm ? 'Mang chuyện này ra bàn ăn' : 'Kể lại cho cả nhà nghe'}</h1><p class="talk">${h(x.talk)}</p>${C.old ? '' : `<label for="csay">${bm ? 'Ghi chú cho mình (không bắt buộc)' : 'Con thấy ý nào hay? Ba mẹ sẽ đọc được (không bắt buộc)'}</label><textarea id="csay" rows="3" maxlength="300"></textarea>`}<div class="row"><button class="btn" data-a="cdone">Xong</button>${bm ? '' : nutKhoe(w, x.id)}</div><p class="srcs">Nguồn: ${(x.src || []).filter(s => /^https:\/\//.test(s[1])).map(s => `<a href="${h(s[1])}" target="_blank" rel="noopener noreferrer">${h(s[0])}</a>`).join(', ')}. Ngày soạn ${dm(x.d)}/${x.d.slice(0, 4)}.</p></div>`;
+  return `<div class="lesson story">${top}<h1>${x.cat === 'nhiepanh' ? 'Cầm máy thử liền' : bm ? 'Mang chuyện này ra bàn ăn' : 'Kể lại cho cả nhà nghe'}</h1><p class="talk">${h(x.talk)}</p>${C.old ? '' : `<label for="csay">${bm ? 'Ghi chú cho mình (không bắt buộc)' : 'Con thấy ý nào hay? Ba mẹ sẽ đọc được (không bắt buộc)'}</label><textarea id="csay" rows="3" maxlength="300"></textarea>`}<div class="row"><button class="btn" data-a="cdone">Xong</button>${bm ? '' : nutKhoe(w, x.id)}</div><p class="srcs">Nguồn: ${(x.src || []).filter(s => /^https:\/\//.test(s[1])).map(s => `<a href="${h(s[1])}" target="_blank" rel="noopener noreferrer">${h(s[0])}</a>`).join(', ')}. Ngày soạn ${dm(x.d)}/${x.d.slice(0, 4)}.</p></div>`;
 }
 // Con thấy chuyện nào hay thì chuyển cho ba mẹ xem, kèm điều con vừa viết. Gửi một lần cho mỗi chuyện.
 const daKhoe = (w, id) => EV.some(e => e.kid === w && e.t === 'khoec' && e.d.id === id);
 const nutKhoe = (w, id) => daKhoe(w, id) ? '<span class="chip on">Đã chuyển cho ba mẹ</span>' : `<button class="btn alt" data-khoe="${h(id)}">Hay nè, chuyển ba mẹ xem</button>`;
-const chuyenCua = id => byId(id) || NEWS.that.find(x => x.id === id);
+const chuyenCua = id => byId(id) || NEWS.truyen.find(x => x.id === id);
 function khoeHtml() {
   const from = addDays(ymd(), -7), L = sortEV().filter(e => e.t === 'khoec' && 'kp'.includes(e.kid) && e.d.date >= from).reverse().slice(0, 6); if (!L.length) return '';
   const xem = new Set(EV.filter(e => e.t === 'khoex' && e.kid === adult).map(e => e.d.e));
@@ -74,14 +74,14 @@ function homeWorld() {
   const T = todayCards(kid), x = T.next[0], q = quizNow(), out = [];
   if (x) out.push(`<button class="tile story" data-card="${h(x.id)}"><small>Chuyện lạ hôm nay</small><b>${h(x.g[0])}</b><span>Đoán thử rồi nghe kể</span></button>`);
   else if (NEWS.items.length) out.push(`<button class="tile" data-go="world"><b>Còn nhiều chuyện lạ khác</b><span>Nghe thêm hoặc nghe lại</span></button>`);
-  const t = thatCua(kid)[0]; if (t && t.d > addDays(ymd(), -8)) out.push(`<button class="tile" data-go="world"><small>Chuyện thật ngoài đời</small><b>${h(t.t)}</b><span>Đọc hoặc nghe kể</span></button>`);
+  const t = truyenCua(kid)[0]; if (t) out.push(`<button class="tile" data-truyen="${h(t.id)}"><small>Truyện hay hôm nay</small><b>${h(t.t)}</b><span>Đọc hoặc nghe kể</span></button>`);
   if (q && !q.done[kid]) out.push(`<button class="tile" data-quiz="${kid}"><b>Đố cả nhà tuần này</b><span>5 câu, ${Object.keys(q.done).length ? `${Object.keys(q.done).map(who4).join(', ')} chơi rồi` : 'chưa ai chơi'}</span></button>`);
   return out.length ? `<section class="duo world">${out.join('')}</section>` : '';
 }
 V.world = () => {
   const T = todayCards(kid), S = seen(kid), old = Object.keys(S).map(byId).filter(Boolean).reverse(), q = quizNow();
   return shell(`<h1>Chuyện lạ mỗi ngày</h1><p>Đoán đại một câu rồi nghe kể.</p><div class="duo">${T.next.map(cardTile).join('') || '<p class="empty">Hết chuyện hôm nay rồi. Mai có chuyện mới nha.</p>'}</div>
-  ${thatHtml(kid)}
+  ${truyenHtml(kid)}
   ${q ? `<h2>Đố cả nhà</h2>${quizBoard(q, kid)}` : ''}
   ${T.more.length ? `<h2>Nghe thêm</h2><div class="duo">${T.more.slice(0, 6).map(cardTile).join('')}</div>` : ''}
   ${old.length ? `<h2>Đã nghe</h2><div class="tops">${old.map(x => `<button data-card="${h(x.id)}"><b>${h(x.t)}</b><span>${h(CAT[x.cat] || '')}</span></button>`).join('')}</div>` : ''}`, 'home');
@@ -151,17 +151,41 @@ function healthTab() {
 }
 
 // ----- Phần học của ba mẹ -----
-// Truyện ngắn cho ba mẹ đọc buổi tối
-// Chuyện thật đang được nhiều người nhắc: có thì hiện, không có thì thôi
-const thatCua = w => NEWS.that.filter(x => x.for.includes(w) && x.d <= ymd() && x.d >= addDays(ymd(), -45) && /^https:/.test(x.src?.[1])).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 3);
-// Con đọc trọn chuyện tại đây và nghe kể được; chỉ ba mẹ mới có đường dẫn ra báo
-const thatHtml = w => { const L = thatCua(w), lon = 'bm'.includes(w); return L.length ? `<h2>${lon ? 'Chuyện thật nhiều người nhắc' : 'Chuyện thật ngoài đời'}</h2><div class="mlist">${L.map(x => `<article class="mis"><h3>${h(x.t)}</h3>${x.s.map(p => `<p>${h(p)}</p>`).join('')}${x.talk ? `<p><b>${h(x.talk)}</b></p>` : ''}${lon ? '' : `<div class="row">${voiceOK ? `<button class="btn alt" data-ke="${h(x.id)}">Nghe kể</button>` : ''}${nutKhoe(w, x.id)}</div>`}${lon ? `<p class="muted">${h(x.vi)}</p>` : ''}<p class="srcs">${lon ? `<a href="${h(x.src[1])}" target="_blank" rel="noopener">Đọc bài gốc, ${h(x.src[0])}</a>` : `Theo ${h(x.src[0])}`}</p></article>`).join('')}</div>` : ''; };
+// Truyện ngắn ý nghĩa: nghệ thuật sống, đối nhân xử thế. Mỗi người một tủ riêng, mỗi ngày tới một truyện, hết vòng thì quay lại.
+let TR = null;
+const truyenCua = w => { const L = NEWS.truyen.filter(x => x.for.includes(w) && x.d <= ymd()), n = L.length; if (!n) return []; const i = ((Math.round(dateOf(ymd()) / 864e5) - Math.round(dateOf('2026-12-25') / 864e5)) % n + n) % n; return [...L.slice(i), ...L.slice(0, i)]; };
+function truyenHtml(w) {
+  const L = truyenCua(w), lon = 'bm'.includes(w), x = L.find(x => x.id === TR) || L[0]; if (!x) return '';
+  const src = /^https:/.test(x.src?.[1]) ? (lon ? `<a href="${h(x.src[1])}" target="_blank" rel="noopener noreferrer">${h(x.src[0])}</a>` : h(x.src[0])) : '';
+  return `<h2 id="truyen">Truyện hay hôm nay</h2><article class="mis truyen"><small>${h(x.l)}</small><h3>${h(x.t)}</h3>${x.s.map(p => `<p>${h(p)}</p>`).join('')}<p class="y">${h(x.y)}</p><p><b>${h(x.talk)}</b></p><div class="row">${voiceOK ? `<button class="btn alt" data-ke="${h(x.id)}">Nghe kể</button>` : ''}${lon ? '' : nutKhoe(w, x.id)}</div>${src ? `<p class="srcs">Theo ${src}</p>` : ''}</article>
+  ${L.length > 1 ? `<h3>Truyện khác</h3><div class="tops">${L.filter(y => y !== x).map(y => `<button data-truyen="${h(y.id)}"><b>${h(y.t)}</b><span>${h(y.l)}</span></button>`).join('')}</div>` : ''}`;
+}
+// Góc nhiếp ảnh: từng bài ngắn học theo thứ tự, mỗi bài có một bài tập cầm máy
+const kh = (b, n = '') => `<svg viewBox="0 0 300 170" role="img" aria-label="Hình minh họa">${b}${n}</svg>`, nguoi = (x, y, s = 1, c = '#1d4ed8') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cy="-34" r="10"/><path d="M-13 0v-14a13 9 0 0 1 26 0V0z"/></g>`, chu3 = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="13" font-weight="600" fill="#16181f">${t}</text>`;
+const troi = '<rect width="300" height="170" rx="10" fill="#dbeafe"/><path d="M0 120h300v40a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#86c5a0"/>';
+const HINH = {
+  phanba: kh(troi, `<path d="M100 0v170M200 0v170M0 57h300M0 113h300" stroke="#fff" stroke-width="2"/><circle cx="200" cy="57" r="22" fill="none" stroke="#c8102e" stroke-width="3"/>${nguoi(200, 130, 2.1)}`),
+  khoasang: kh(troi, `${nguoi(120, 125, 1.6)}<rect x="88" y="44" width="64" height="64" fill="none" stroke="#e0a800" stroke-width="3"/><circle cx="170" cy="76" r="7" fill="#e0a800"/><path d="M170 50v12M170 90v26M164 110l6 7 6-7" stroke="#e0a800" stroke-width="3" fill="none"/><rect x="96" y="8" width="108" height="24" rx="6" fill="#e0a800"/>${chu3(150, 25, 'Khóa AE/AF')}`),
+  giovang: kh('<rect width="300" height="170" rx="10" fill="#fde1b8"/><circle cx="235" cy="112" r="24" fill="#f08c2e"/><path d="M0 120h300v40a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#8a5a3c"/>', `<path d="M100 124L30 142h45z" fill="#5b3a26"/>${nguoi(100, 126, 1.7, '#3b2418')}<path d="M205 104l-80-20M205 114l-80-4" stroke="#fff3d6" stroke-width="3"/>`),
+  dandat: kh(troi, `<path d="M20 170L145 78h10L280 170z" fill="#9aa1b0"/><path d="M150 170v-16M150 144v-14M150 121v-10M150 103v-8" stroke="#fff" stroke-width="4"/>${nguoi(150, 86, 1)}<path d="M40 130l70-36M260 130l-70-36" stroke="#c8102e" stroke-width="3" stroke-dasharray="7 6"/>`),
+  khau: kh('<rect width="300" height="170" rx="10" fill="#eef2fa"/>', `<circle cx="85" cy="75" r="50" fill="#16181f"/><circle cx="85" cy="75" r="40" fill="#fff"/><circle cx="215" cy="75" r="50" fill="#16181f"/><circle cx="215" cy="75" r="11" fill="#fff"/>${chu3(85, 148, 'f/1.8: nền mờ')}${chu3(215, 148, 'f/11: rõ hết')}`),
+  toc: kh('<rect width="300" height="170" rx="10" fill="#eef2fa"/>', `<circle cx="80" cy="70" r="20" fill="#e0a800"/><g fill="#e0a800"><circle cx="180" cy="70" r="20" opacity=".2"/><circle cx="200" cy="70" r="20" opacity=".3"/><circle cx="220" cy="70" r="20" opacity=".45"/><circle cx="240" cy="70" r="20" opacity=".6"/></g>${chu3(80, 130, '1/500: đứng hình')}${chu3(212, 130, '1/30: thấy vệt')}`),
+  iso: kh('<rect width="300" height="170" rx="10" fill="#eef2fa"/><rect x="20" y="20" width="120" height="100" rx="8" fill="#5b7fd1"/><rect x="160" y="20" width="120" height="100" rx="8" fill="#6d7fa8"/>', `<g fill="#fff" opacity=".75">${Array.from({ length: 70 }, (_, i) => `<circle cx="${164 + i * 37 % 112}" cy="${24 + i * 53 % 92}" r="1.7"/>`).join('')}</g>${chu3(80, 145, 'ISO 100: mịn')}${chu3(220, 145, 'ISO cao: hạt')}`),
+  matgan: kh('<rect width="300" height="170" rx="10" fill="#eef2fa"/>', `<ellipse cx="80" cy="72" rx="36" ry="50" fill="#f2c49b"/><ellipse cx="80" cy="80" rx="16" ry="19" fill="#dd9f6d"/><circle cx="63" cy="55" r="4"/><circle cx="97" cy="55" r="4"/><ellipse cx="220" cy="72" rx="42" ry="50" fill="#f2c49b"/><ellipse cx="220" cy="76" rx="8" ry="12" fill="#dd9f6d"/><circle cx="203" cy="60" r="4"/><circle cx="237" cy="60" r="4"/>${chu3(80, 148, 'Máy sát mặt')}${chu3(220, 148, 'Lùi ra rồi zoom')}`),
+  monan: kh('<rect width="300" height="170" rx="10" fill="#f4efe6"/>', `<rect x="14" y="22" width="60" height="100" rx="4" fill="#cfe6ff" stroke="#7a8296" stroke-width="4"/><path d="M44 22v100M14 72h60" stroke="#7a8296" stroke-width="3"/><path d="M84 50l70 24M84 80l66 14M84 108l66 4" stroke="#e0a800" stroke-width="4" opacity=".7"/><ellipse cx="205" cy="112" rx="58" ry="20" fill="#fff" stroke="#9aa1b0" stroke-width="2"/><path d="M168 108a37 26 0 0 1 74 0z" fill="#d9603b"/><path d="M196 84l12-14 6 16z" fill="#3e9b5f"/>${chu3(205, 152, 'Sáng từ một bên')}`),
+  khoanhkhac: kh('<rect width="300" height="170" rx="10" fill="#dfe2e8"/><rect y="118" width="300" height="52" fill="#aab2c2"/>', `<g stroke="#16181f" stroke-width="7" stroke-linecap="round" fill="none"><path d="M168 62l-16 26M152 88l-28 14M152 88l18 20 24-4M164 70l24 10M164 70l-22 4"/></g><circle cx="174" cy="48" r="10" fill="#16181f"/><path d="M95 124h70M110 132h42" stroke="#fff" stroke-width="3"/><path d="M0 0h34v170H0zM266 0h34v170h-34z" fill="#6b4a33"/>`),
+};
+function gocAnhHtml(w) {
+  const L = NEWS.items.filter(x => x.cat === 'nhiepanh' && x.for.includes(w)).sort((a, b) => a.id < b.id ? -1 : 1), S = seen(w), xong = L.filter(x => S[x.id]), ke = L.find(x => !S[x.id]); if (!L.length) return '';
+  return `<h2 id="nhiepanh">Góc nhiếp ảnh</h2><p>${ke ? `Đã học ${xong.length} trên ${L.length} bài. Mỗi bài 3 phút, dùng điện thoại hay máy ảnh đều được.` : 'Học hết rồi. Mở lại bài nào cũng được, bài mới sẽ thêm dần.'}</p>${ke ? `<button class="tile story baike" data-card="${h(ke.id)}">${HINH[ke.hinh] || ''}<b>${h(ke.t)}</b><span>${h(ke.g[0])}</span></button>` : ''}
+  <details class="cacbai"><summary>Xem cả ${L.length} bài</summary><div class="tops">${L.filter(x => x !== ke).map(x => `<button data-card="${h(x.id)}"><b>${h(x.t)}</b><span>${S[x.id] ? 'Đã học' : 'Chưa học'}</span></button>`).join('')}</div></details>`;
+}
 function studyTab() {
   if (C) return cardHtml(); if (F5) return quizHtml();
-  const w = adult, T = todayCards(w), S = seen(w), old = Object.keys(S).map(byId).filter(Boolean).reverse(), q = quizNow();
+  const w = adult, T = todayCards(w), S = seen(w), old = Object.keys(S).map(byId).filter(x => x && x.cat !== 'nhiepanh').reverse(), q = quizNow();
   return `<h2 class="dau">Hôm nay ${h(nameOf(w))} xem gì</h2><div class="duo">${T.next.map(cardTile).join('') || '<p class="empty">Hôm nay xem đủ rồi. Nội dung mới nhất ngày ' + (isDate(NEWS.updated) ? dm(NEWS.updated) : '') + '.</p>'}</div>
-  ${thatHtml(w)}
-  <h2>Chơi một ván</h2>${phongTro(w)}
+  ${truyenHtml(w)}
+  ${gocAnhHtml(w)}
   ${q ? `<h2>Đố cả nhà</h2>${quizBoard(q, w)}` : ''}
   ${T.more.length ? `<h2>Xem thêm</h2><div class="duo">${T.more.slice(0, 6).map(cardTile).join('')}</div>` : ''}
   ${old.length ? `<h2>Đã xem</h2><div class="tops">${old.map(x => `<button data-card="${h(x.id)}"><b>${h(x.t)}</b><span>${h(CAT[x.cat] || '')}</span></button>`).join('')}</div>` : ''}`;
@@ -213,7 +237,9 @@ function nhaClick(d, b) {
   const sayTxt = () => (document.getElementById('csay')?.value || '').trim();
   const ro = view === 'parent';
   if (ro && !parentOk) return false;
-  if (d.ke) { const x = NEWS.that.find(x => x.id === d.ke); if (x) sayVN([x.t, ...x.s, x.talk || ''].join('. ')); return true; }
+  if (d.ke) { const x = NEWS.truyen.find(x => x.id === d.ke); if (x) sayVN([x.t, ...x.s, x.y, x.talk].join(' ')); return true; }
+  if (d.a === 'toithach') { document.getElementById('thach')?.scrollIntoView(); return true; }
+  if (d.truyen) { TR = d.truyen; hush(); if (view === 'home') go('world'); else render(); document.getElementById('truyen')?.scrollIntoView(); return true; }
   if (d.khoe && !ro && kid) {
     const x = chuyenCua(d.khoe), n = sayTxt(); if (!x || daKhoe(kid, x.id)) return true;
     emit(kid, 'khoec', { id: x.id, n: x.t, ...(n ? { x: n } : {}) }); toast('Đã chuyển cho ba mẹ');
