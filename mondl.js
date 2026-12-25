@@ -16,19 +16,22 @@ const MONAN = [
 ca1|Cá lóc kho tộ|||t:Cá lóc=210g,k:Nước màu, k:Tiêu, r:Hành lá, r:Ớt||Lấy khúc cá luộc riêng trước khi kho, gỡ thịt, sờ lại từng miếng cho hết xương, tán với cơm nát
 ca4|Cá hú kho khóm|||t:Cá hú cắt khoanh=210g,r:Khóm=50g,k:Tiêu, r:Hành lá, r:Ớt||Luộc riêng một khúc, gỡ thịt bỏ mỡ và xương, tán với cơm nát
 ca5|Cá basa kho tộ|||t:Cá basa cắt khoanh=200g,k:Tiêu, k:Nước màu, r:Hành lá||Luộc riêng một khúc, gỡ thịt sạch xương, không lấy phần kho tiêu
-ca6|Cá lóc hấp bầu||bau|t:Cá lóc=230g,r:Bầu=150g,r:Hành lá, r:Gừng, k:Nấm mèo=2g|Cắt nắp bầu, khoét ruột; Ướp cá với gừng, hành, nấm mèo rồi nhét vô ruột bầu; Hấp 30 tới 35 phút, rắc hành phi, ăn với cơm hay cuốn bánh tráng|Bầu hấp mềm tán nhuyễn, thêm thịt cá đã sờ hết xương
-ca8|Cá trê kho gừng|||t:Cá trê=210g,r:Gừng, r:Hành lá, k:Tiêu||Gỡ thịt lưng, sờ kỹ xương, tán với cơm. Lấy ra trước khi nêm
 ca9|Chả cá thác lác chiên|||t:Chả cá thác lác=130g,r:Hành lá, r:Thì là, k:Tiêu||Chả mềm, không xương. Hấp riêng một miếng thay vì chiên, cắt nhỏ bằng hạt bắp. Chả mua sẵn có muối nên ăn ít thôi
 ca10|Cá linh kho lạt|8-11||t:Cá linh=190g,r:Khóm=40g,r:Ớt, r:Hành lá||Cá linh nhiều xương nhỏ, đừng cho bé ăn. Bé ăn trứng gà hấp thay
 ca11|Cá điêu hồng chưng tương|||t:Cá điêu hồng=250g,k:Tương hột, k:Nấm mèo=2g,k:Bún tàu=5g,r:Cà chua=40g,r:Gừng, r:Hành lá|Khía cá, xếp gừng với hành dưới đáy dĩa; Rửa sơ tương hột cho bớt mặn, trộn nấm mèo, bún tàu, cà chua rồi phủ lên cá; Chưng 20 phút, thịt cá trắng đục là chín|Gỡ phần thịt lưng trước khi rưới tương, sờ kỹ cho hết xương, tán với cơm
-ca12|Cá lóc nướng, cuốn bánh tráng rau sống||dualeo,rausong|t:Cá lóc=250g,r:Rau sống=70g,r:Dưa leo=50g,k:Bánh tráng, k:Me|Rửa cá, để nguyên vảy, xiên que dọc thân; Nướng trui bằng rơm hoặc nướng than, nồi chiên không dầu 200 độ chừng 30 phút; Cạo lớp cháy, gỡ thịt, cuốn bánh tráng chấm mắm me|Gỡ thịt trắng bên trong, bỏ phần cháy, sờ kỹ xương, tán với cơm
 ca13|Cá rô đồng kho tộ|9-1||t:Cá rô đồng=230g,k:Nước màu, k:Tiêu, r:Hành lá, r:Ớt||Cá rô đồng nhiều xương dăm, đừng cho bé ăn. Bé ăn trứng gà hấp thay
-ca14|Cá kèo kho rau răm|||t:Cá kèo=200g,r:Rau răm, r:Ớt, k:Tiêu||Luộc riêng một con, gỡ hai bên thịt, rút xương sống, sờ kỹ rồi tán với cơm
 ca15|Cá bống dừa kho tiêu|||t:Cá bống dừa=200g,k:Tiêu, k:Nước màu, r:Hành lá||Luộc riêng, gỡ thịt trắng, sờ kỹ xương, tán với cơm nát
 ca16|Cá trê chiên chấm mắm gừng|||t:Cá trê=220g,r:Gừng, r:Ớt, r:Chanh||Hấp riêng một khúc, gỡ thịt lưng, sờ kỹ xương, không chấm mắm
 ca17|Cá rô phi chiên chấm mắm me|||t:Cá rô phi=250g,k:Me, r:Tỏi, r:Ớt||Gỡ thịt lưng, bỏ da, sờ kỹ xương, tán với cơm nát
 ca18|Cá lóc kho khóm|||t:Cá lóc=210g,r:Khóm=60g,r:Hành lá, r:Ớt||Lấy khúc cá luộc riêng trước khi kho, gỡ sạch xương, tán với cơm nát
-ca19|Cá chốt kho sả nghệ|5-12||t:Cá chốt=210g,r:Sả, r:Nghệ, r:Ớt||Cá nhỏ nhiều xương, đừng cho bé ăn. Bé ăn đậu hũ hấp với trứng gà thay
+ca20|Cá kèo kho kẹo|||t:Cá kèo=200g,k:Nước màu, k:Tiêu, r:Hành lá, r:Ớt||Luộc riêng một con trước khi kho, gỡ hai bên thịt, rút xương sống, sờ kỹ rồi tán với cơm
+ca21|Cá kèo kho lạt với dưa cải||caixanh|t:Cá kèo=200g,r:Dưa cải=70g,r:Cà chua=30g,r:Hành lá, r:Ớt||Luộc riêng một con, gỡ hai bên thịt, rút xương sống, sờ kỹ rồi tán với cơm. Dưa cải mặn, đừng cho bé ăn
+ca22|Cá xác sọc kho tiêu|||t:Cá xác sọc=210g,k:Tiêu, k:Nước màu, r:Hành lá, r:Ớt||Cá nhỏ nhiều xương, đừng cho bé ăn. Bé ăn trứng gà hấp thay
+ca23|Cá xác sọc chiên giòn chấm mắm me|||t:Cá xác sọc=210g,k:Me, r:Tỏi, r:Ớt||Cá nhỏ nhiều xương, đừng cho bé ăn. Bé ăn đậu hũ hấp với trứng gà thay
+ca24|Cá he kho lạt|||t:Cá he=220g,r:Cà chua=40g,r:Hành lá, r:Ớt||Cá he nhiều xương nhỏ, đừng cho bé ăn. Bé ăn trứng gà hấp thay
+ca25|Cá he chiên giòn chấm mắm gừng|||t:Cá he=220g,r:Gừng, r:Ớt, r:Chanh||Cá he nhiều xương nhỏ, đừng cho bé ăn. Bé ăn đậu hũ hấp với trứng gà thay
+ca26|Cá cơm kho tiêu|||t:Cá cơm sông=190g,k:Tiêu, k:Nước màu, r:Hành lá, r:Ớt||Cá ăn cả xương, đừng cho bé ăn. Bé ăn trứng gà hấp thay
+ca27|Cá cơm lăn bột chiên giòn|||t:Cá cơm sông=190g,k:Bột chiên giòn, r:Rau sống=30g,r:Chanh||Cá chiên giòn cả xương, đừng cho bé ăn. Bé ăn trứng gà hấp thay
 `),
   // Thịt heo
   ...doc('heo', `
@@ -76,7 +79,7 @@ bo2|Bò kho||carot|t:Bắp bò hoặc nạm=125g,r:Cà rốt=90g,r:Sả, k:Gói 
 bo5|Bò xào lá cách|||t:Thịt bò=115g,r:Lá cách=60g,r:Sả, r:Tỏi, k:Nước cốt dừa|Ướp bò với sả, tỏi 10 phút; Lá cách rửa sạch, xắt sợi; Xào bò lửa lớn vừa chín, cho lá cách vô đảo nhanh, thêm muỗng nước cốt dừa rồi tắt bếp|Bò bằm nhuyễn, nấu chín kỹ, không lấy lá cách
 bo6|Bò xào bông thiên lý||thienly|t:Thịt bò=115g,r:Bông thiên lý=90g,r:Tỏi||Bò bằm nhuyễn nấu kỹ, bông thiên lý nấu mềm bằm nhỏ
 bo7|Bò xào củ hành|||t:Thịt bò=120g,r:Hành tây=80g,r:Cần tàu=30g,r:Tỏi||Bò bằm nhuyễn, nấu kỹ với hành tây cho mềm, trộn cơm
-muc1|Mực xào khóm|||t:Mực=140g,r:Khóm=60g,r:Cần tàu=40g,r:Hành tây=30g,r:Tỏi||Mực dai dễ hóc, đừng cho bé ăn
+muc3|Mực xào dưa leo||dualeo|t:Mực=140g,r:Dưa leo=90g,r:Cần tàu=30g,r:Hành tây=30g,r:Tỏi||Mực dai dễ hóc, đừng cho bé ăn
 muc2|Mực dồn thịt sốt cà|||t:Mực=100g,t:Thịt nạc bằm=60g,r:Cà chua=60g,k:Nấm mèo=2g||Chỉ lấy nhân thịt, bằm nhỏ. Mực dai dễ hóc, đừng cho bé ăn
 bien3|Cá ngừ kho khóm|||t:Cá ngừ cắt khoanh=150g,r:Khóm=60g,r:Hành lá, r:Ớt||Gỡ thịt cá, bỏ phần sậm, sờ kỹ xương, lấy trước khi nêm
 bien4|Cá bạc má kho lạt|||t:Cá bạc má=210g,r:Cà chua=50g,r:Hành lá, r:Ớt||Gỡ thịt lưng, bỏ phần sậm, sờ kỹ xương, tán với cơm
@@ -112,6 +115,8 @@ r29|Đọt bí xào tỏi||dotbi|r:Đọt bí=150g,r:Tỏi||Lấy lá non nấu 
 r31|Bắp cải xào trứng||bapcai|r:Bắp cải=150g,t:Trứng gà=0.4c,r:Tỏi||Nấu mềm, bằm nhỏ, lấy trứng chín kỹ
 r33|Dưa leo xào thịt||dualeo|r:Dưa leo=150g,t:Thịt nạc heo=30g,r:Tỏi||Dưa leo nấu mềm cắt nhỏ, thịt bằm nhuyễn
 r35|Đậu rồng xào tỏi|10-4|daurong|r:Đậu rồng=140g,r:Tỏi||Hấp thật mềm, bằm nhỏ
+r37|Đậu bắp xào tỏi||dauba|r:Đậu bắp=150g,r:Tỏi||Đậu bắp nấu thật mềm, cắt vụn
+r38|Đậu bắp xào tôm||dauba|r:Đậu bắp=130g,t:Tôm thẻ=35g,r:Tỏi||Đậu bắp nấu thật mềm cắt vụn, tôm lột vỏ bằm nhuyễn
 r36|Bông súng xào tép|8-12|bongsung|r:Bông súng=130g,t:Tép=30g,r:Tỏi|Tước vỏ bông súng, ngắt khúc, rửa kỹ, để ráo; Xào tép với tỏi cho thơm; Cho bông súng vô đảo lửa lớn 1 phút rồi tắt liền cho khỏi ra nước|Bông súng nhiều sợi, bé chưa ăn được. Bé ăn rau trong canh
 r2|Rau muống luộc||raumuong|r:Rau muống=180g,r:Chanh||Lá luộc mềm bằm nhỏ
 r7|Bắp cải luộc chấm nước mắm trứng||bapcai|r:Bắp cải=170g,t:Trứng gà=0.4c||Bắp cải nấu mềm bằm nhỏ, trứng tán nhuyễn, không lấy nước mắm
@@ -138,7 +143,6 @@ c16|Canh bí đao nấu tôm||bidao,dam_tom|r:Bí đao=180g,t:Tôm thẻ=35g,r:H
 c17|Canh tập tàng nấu tép|5-11|taptang,dam_tom|r:Rau tập tàng=160g,t:Tép=35g||Bằm nhỏ lá mềm, lọc nước cho hết vỏ tép
 c19|Canh hẹ đậu hũ||he,dam_dau|r:Hẹ=80g,t:Đậu hũ=0.5c,t:Thịt nạc bằm=25g||Đậu hũ dầm nát với thịt, hẹ cắt vụn
 c21|Canh chua bông súng|8-12|bongsung,dam_ca|r:Bông súng=110g,t:Khúc đuôi cá lóc=60g,r:Cà chua=40g,k:Me, r:Ngò om||Cà chua tán, cá gỡ sạch xương, bỏ bông súng vì sợi dai
-c23|Canh chua bồn bồn nấu tôm||bonbon,dam_tom|r:Bồn bồn=100g,t:Tôm thẻ=40g,r:Cà chua=50g,k:Me, r:Ngò om|Tước bồn bồn lấy phần non, cắt khúc; Nấu nước me với cà chua, thả tôm; Cho bồn bồn vô nấu 3 phút, nêm rồi rắc ngò om|Cà chua tán nhỏ, tôm bằm nhuyễn. Bồn bồn nhiều xơ, đừng cho bé ăn
 c24|Canh chua gà lá giang||lagiang,dam_ga|t:Gà ta chặt miếng=80g,r:Lá giang=50g,r:Cà chua=50g,r:Sả, r:Ngò gai|Vò sơ lá giang cho ra chất chua; Xào gà với sả, cho nước nấu 20 phút; Thả lá giang và cà chua nấu 5 phút, nêm rồi rắc ngò gai|Xé nhỏ thịt gà, kiểm kỹ xương, trộn cà chua tán, không lấy lá
 c25|Canh đu đủ nấu thịt||dudu,dam_heo|r:Đu đủ hườm=170g,t:Thịt nạc bằm=35g,r:Hành lá||Đu đủ mềm tán nhuyễn với thịt, bé ăn rất dễ
 c28|Canh chua rau nhút nấu tôm|5-12|raunhut,dam_tom|r:Rau nhút=110g,t:Tôm thẻ=40g,r:Cà chua=40g,k:Me||Cà chua, tôm bằm nhuyễn. Rau nhút dai, đừng cho bé ăn
