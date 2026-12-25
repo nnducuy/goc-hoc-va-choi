@@ -157,7 +157,7 @@ function comNha() {
   const w = me(), T = thucDon(ymd()), M = thucDon(addDays(ymd(), 1)), X = themMon(), cua = X.filter(x => x[1].includes(w)).map(x => x[0].id);
   const o = T => `<article class="mis"><small>${nhanNgay(T.ngay)}, ${dayVN(T.ngay).toLowerCase()}</small>${T.man ? `<h3>${h(T.man.n)}</h3><p>${h(monPhu(T))}</p>` : `<p>${h(nameOf('n'))} chưa chọn món. Thèm gì thì nói liền đi.</p>`}</article>`;
   const ds = MONAN.filter(x => ngon(x, ymd()));
-  return `<h2 class="dau">Cơm nhà</h2><div class="mlist">${o(T)}${o(M)}</div><h2>Đang thèm món gì?</h2><p>Chọn món, ${h(nameOf('n'))} sẽ thấy lúc lên thực đơn.</p>${X.length ? `<p class="reply">Đang được mong: ${X.map(([x, y]) => `${h(x.n)} (${y.map(z => h(nameOf(z))).join(', ')})`).join('; ')}.</p>` : ''}<div class="chips">${ds.map(x => `<button class="chip ${cua.includes(x.id) ? 'on' : ''}" aria-pressed="${cua.includes(x.id)}" data-ob="them" data-id="${x.id}">${h(x.n)}</button>`).join('')}</div>`;
+  return `<h2 class="dau">Cơm nhà</h2><div class="mlist">${o(T)}${o(M)}</div><h2>Đang thèm món gì?</h2><p>Chọn món, ${h(nameOf('n'))} sẽ thấy lúc lên thực đơn.</p>${X.length ? `<p class="reply">Đang được mong: ${X.map(([x, y]) => `${h(x.n)} (${y.map(z => h(nameOf(z))).join(', ')})`).join('; ')}.</p>` : ''}${[['ca', 'Cá đồng, cá sông'], ['heo', 'Thịt heo'], ['ga', 'Gà'], ['khac', 'Tôm, trứng, đậu hũ'], ['mam', 'Mắm'], ['doi', 'Bò, mực, cá biển']].map(([k, n], i) => { const L = ds.filter(x => x.loai === k); return `<details ${i && !L.some(x => cua.includes(x.id)) ? '' : 'open'}><summary>${n}, ${L.length} món</summary><div class="chips">${L.map(x => `<button class="chip ${cua.includes(x.id) ? 'on' : ''}" aria-pressed="${cua.includes(x.id)}" data-ob="them" data-id="${x.id}">${h(x.n)}</button>`).join('')}</div></details>`; }).join('')}`;
 }
 
 // ----- Sức khỏe của ông bà -----
@@ -192,11 +192,12 @@ const haBang = (w, n) => { const L = laoNgay(w).ha.slice(-n).reverse(); return L
 const thuocForm = w => { const t = state(w).set.thuoc || {}, s = state(w).set; return `<form data-f="obthuoc" data-k="${w}" class="form"><p>Ghi đúng như toa bác sĩ. Buổi nào không uống thì để trống.</p>${Object.entries(GIO).map(([k, [n, g]]) => `<label for="tg-${k}">Buổi ${n} (khoảng ${g})</label><input id="tg-${k}" maxlength="120" autocomplete="off" value="${h(t[k] || '')}">`).join('')}<label for="tg-kham">Ngày tái khám</label><input id="tg-kham" type="date" value="${h(s.taikham || '')}"><button class="btn">Lưu thuốc</button></form>`; };
 function khoeLao(w) {
   const l = laoNgay(w).ha.slice(-1)[0], T = thuocCua(w), kham = state(w).set.taikham;
-  return `<h1>Sức khỏe</h1>${camHtml(w)}${kham >= ymd() ? `<p class="reply">Tái khám ${dayVN(kham).toLowerCase()} ${dm(kham)}. Nhớ mang toa thuốc và sổ huyết áp.</p>` : ''}${thuocHtml(w)}
-  <details ${T.length ? '' : 'open'}><summary>${T.length ? 'Sửa thuốc, ngày tái khám' : 'Có uống thuốc mỗi ngày không? Ghi vào đây'}</summary>${thuocForm(w)}</details>
-  ${T.length ? `<section class="note"><b>Uống thuốc cho đúng</b><p>Thấy khỏe cũng đừng tự bỏ thuốc hay đổi liều, hỏi bác sĩ trước. Quên một lần thì lần sau uống như bình thường, không uống gấp đôi. Đang uống thuốc tim, thuốc mỡ máu thì hỏi bác sĩ trước khi ăn bưởi chùm hay uống thêm thuốc nam, thuốc bổ.</p><p>Muốn điện thoại tự kêu đúng giờ: mở app Sức khỏe trên iPhone, chọn Thuốc, thêm giờ uống. Nhờ con cháu cài một lần là xong.</p></section>` : ''}
+  const bar = thanhMuc([['lm', LMUC.khoe, [['nay', 'Hôm nay'], ['tap', 'Thể dục'], ['biet', 'Nên biết']]]]);
+  if (LMUC.khoe === 'tap') return `${bar}${tapHtml(w)}${thoiHtml(w)}`; if (LMUC.khoe === 'biet') return `${bar}${chamHtml(w)}`;
+  return `${bar}${camHtml(w)}${kham >= ymd() ? `<p class="reply">Tái khám ${dayVN(kham).toLowerCase()} ${dm(kham)}. Nhớ mang toa thuốc và sổ huyết áp.</p>` : ''}${thuocHtml(w)}
+  <details><summary>${T.length ? 'Sửa thuốc, ngày tái khám' : 'Có uống thuốc mỗi ngày không? Ghi vào đây'}</summary>${thuocForm(w)}</details>
+  ${T.length ? `<section class="note"><b>Uống thuốc cho đúng</b><p>Thấy khỏe cũng đừng tự bỏ thuốc hay đổi liều, hỏi bác sĩ trước. Quên một lần thì lần sau uống như bình thường, không uống gấp đôi. Đang uống thuốc tim, thuốc mỡ máu thì hỏi bác sĩ trước khi ăn bưởi chùm hay uống thêm thuốc nam, thuốc bổ.</p><p>${/Android/.test(navigator.userAgent) ? 'Muốn điện thoại tự kêu đúng giờ: mở app Đồng hồ, chọn Báo thức, đặt giờ uống và cho lặp lại mỗi ngày.' : 'Muốn điện thoại tự kêu đúng giờ: mở app Sức khỏe trên iPhone, chọn Thuốc, thêm giờ uống.'} Nhờ con cháu cài một lần là xong.</p></section>` : ''}
   <h2>Huyết áp</h2>${l ? `<p class="big"><b>${l.t}/${l.m}</b> đo ngày ${dm(l.d)}. ${HA[haMuc(l)]}</p>` : '<p>Có máy đo thì ghi vào đây, bác sĩ coi lại rất tiện.</p>'}${haForm(w)}<details><summary>Đo sao cho đúng</summary><ol><li>Nghỉ yên 5 tới 10 phút. Trước đó đừng uống cà phê, hút thuốc.</li><li>Ngồi ghế có tựa, tay để trên bàn, ngang tim. Không nói chuyện.</li><li>Đo hai lần, cách nhau 1 tới 2 phút.</li></ol></details>${haBang(w, 7)}
-  ${tapHtml(w)}${thoiHtml(w)}${chamHtml(w)}
   ${nguyHtml()}<p class="srcs">Theo <a href="https://www.nhs.uk/conditions/heart-attack/symptoms/" target="_blank" rel="noopener noreferrer">NHS</a>, <a href="https://heartfoundation.org.au/your-heart/support/heart-medicines-faq" target="_blank" rel="noopener noreferrer">Heart Foundation</a>, <a href="https://www.vinmec.com/vi/tin-tuc/thong-tin-suc-khoe/cach-do-huyet-ap-theo-huong-dan-cua-bo-y-te/" target="_blank" rel="noopener noreferrer">quy trình đo của Bộ Y tế</a>. Không thay lời bác sĩ đang điều trị.</p>`;
 }
 // Mẹo mỗi ngày, xoay vòng: [câu ngắn, giải thích, nguồn, đường dẫn]
@@ -223,15 +224,13 @@ const meoHtml = w => { const x = MEO[(soNgay() + (w === 'n' ? 5 : 0)) % MEO.leng
 // Việc theo tháng dương ở miền Nam; riêng mai tính theo âm lịch
 const VUON = { kho: ['Mùa khô, đất mau ráo', ['Tưới sáng sớm hoặc chiều mát, tưới gốc cho thấm sâu. Giữa trưa nắng gắt thì đừng tưới.', 'Phủ rơm hoặc lá khô quanh gốc để giữ ẩm.', 'Lau bụi lá, coi mặt dưới lá có rầy, nhện đỏ không.']], mua: ['Mùa mưa, coi chừng úng', ['Chậu nào đọng nước thì khoan thêm lỗ hoặc kê cao lên.', 'Tỉa bớt cành rậm cho thoáng, lá bệnh thì ngắt bỏ.', 'Đổ nước trong dĩa lót chậu, chum vại mỗi tuần để khỏi có lăng quăng.']] };
 const MAI = a => a.m === 12 ? (a.d < 10 ? 'Tháng chạp rồi. Coi nụ mai: nụ còn nhỏ thì chuẩn bị lặt lá sớm, nụ đã lớn thì lặt trễ hơn.' : a.d <= 20 ? 'Đang trong khoảng lặt lá mai. Nụ nhỏ thì lặt trước rằm, nụ lớn thì lặt sau rằm vài ngày. Năm nóng hoa nở sớm hơn.' : 'Mai đã lặt lá thì giữ ẩm đều, để chỗ nắng. Nở chậm thì tưới nước hơi ấm, nở sớm quá thì đưa vào mát.') : a.m === 1 ? (a.d <= 7 ? 'Hết Tết đưa mai ra chỗ râm mát sớm, lặt bỏ hoa và nụ còn sót cho cây nghỉ.' : a.d <= 20 ? 'Tỉa cành mai trước rằm, trễ nhất là 20 tháng giêng. Cắt bớt khoảng một phần ba.' : 'Mai ra chồi non, coi chừng bọ trĩ.') : a.m === 2 ? 'Đưa mai dần ra nắng, bón phân hữu cơ.' : a.m === 3 || a.m === 4 ? 'Thay đất cho mai nếu cần. Thay xong đừng bón phân liền.' : 'Mai đang nuôi nụ cho Tết sau: rửa rong rêu trên thân, giữ đủ nắng, đủ nước.';
-function cayHtml() {
-  const L = state('o').set.cay || [], T = laoNgay('o').tuoi, t = ymd(), m = new Date().getMonth() + 1, V0 = VUON[m >= 5 && m <= 11 ? 'mua' : 'kho'];
-  const con = c => { const l = T[c.id]; return l ? Math.round((dateOf(addDays(l, c.k)) - dateOf(t)) / 864e5) : 0; };
-  return `<h1>Cây cảnh</h1>${L.length ? `<h2>Cây của ${h(nameOf('o'))}</h2><div class="cho cay">${[...L].sort((a, b) => con(a) - con(b)).map(c => { const n = con(c), xong = T[c.id] === t; return `<button data-ob="tuoi" data-id="${h(c.id)}" class="${xong ? 'on' : n <= 0 ? 'can' : ''}" ${xong ? 'disabled' : ''}><i>${xong ? '✓' : ''}</i><b>${h(c.n)}</b><span>${xong ? 'Tưới rồi' : n <= 0 ? 'Tới lượt tưới' : `Còn ${n} ngày`}</span></button>`; }).join('')}</div>` : '<p>Ghi tên mấy cây trong nhà, trang nhắc cây nào tới lượt tưới.</p>'}
-  <form data-f="obcay" class="form"><div class="f2"><p><label for="cy1">Tên cây</label><input id="cy1" maxlength="30" required autocomplete="off" placeholder="Mai trước sân"></p><p><label for="cy2">Mấy ngày tưới một lần</label><select id="cy2">${[1, 2, 3, 5, 7, 14].map(n => `<option value="${n}">${n === 1 ? 'Mỗi ngày' : n + ' ngày'}</option>`).join('')}</select></p></div><button class="btn">Thêm cây</button></form>
-  ${L.length ? `<details><summary>Bỏ bớt cây khỏi danh sách</summary><div class="chips">${L.map(c => `<button class="chip" data-ob="bocay" data-id="${h(c.id)}">Bỏ ${h(c.n)}</button>`).join('')}</div></details>` : ''}
-  <h2>${V0[0]}</h2><ul class="buoc">${V0[1].map(x => `<li>${x}</li>`).join('')}</ul>
-  <section class="note"><b>Cây mai, ${amNoi(t)} âm lịch</b><p>${MAI(amLich(t))}</p><p class="srcs">Phần sau Tết theo <a href="https://vnexpress.net/cham-soc-cay-mai-sau-tet-2426091.html" target="_blank" rel="noopener noreferrer">VnExpress</a>. Ngày lặt lá là kinh nghiệm chung, coi nụ cây nhà mình mà canh.</p></section>
-  <section class="note"><b>Giữ lưng, giữ gối</b><p>Bưng chậu nặng thì nhờ con cháu. Tưới bằng vòi nhẹ hơn xách thùng. Ngồi ghế thấp khi nhổ cỏ, đội nón, mang nước theo uống.</p></section>`;
+// Ông chăm cây quen tay rồi, nên chỗ này chỉ kể điều bổ ích, không nhắc lịch tưới. Bài nằm ở khóa ich trong moi.json.
+const ICHN = { cay: 'Cây kiểng', doi: 'Đời sống', quyen: 'Quyền lợi' };
+function ichHtml() {
+  const t = ymd(), m = new Date().getMonth() + 1, V0 = VUON[m >= 5 && m <= 11 ? 'mua' : 'kho'], g = LMUC.ich, L0 = (NEWS.ich || []).filter(x => x.n === g && (!x.from || x.from <= t) && (!x.until || x.until >= t));
+  const n = L0.length, d = n ? soNgay() % n : 0, L = L0.map((_, k) => L0[(((d + k) % n) + n) % n]);
+  const mai = `<section class="note"><b>Cây mai, ${amNoi(t)} âm lịch</b><p>${MAI(amLich(t))}</p><p class="srcs">Phần sau Tết theo <a href="https://vnexpress.net/cham-soc-cay-mai-sau-tet-2426091.html" target="_blank" rel="noopener noreferrer">VnExpress</a>. Ngày lặt lá là kinh nghiệm chung, coi nụ cây nhà mình mà canh.</p></section><h2>${V0[0]}</h2><ul class="buoc">${V0[1].map(x => `<li>${x}</li>`).join('')}</ul>`;
+  return `${thanhMuc([['lm', g, Object.entries(ICHN)]])}${g === 'cay' ? mai : ''}<h2 ${g === 'cay' ? '' : 'class="dau"'}>${{ cay: 'Mẹo nhà vườn', doi: 'Chuyện đời sống', quyen: 'Quyền lợi nên biết' }[g]}</h2>${L.map((x, k) => `<details class="ich" ${k ? '' : 'open'}><summary>${h(x.t)}</summary><ul class="buoc">${x.y.map(y => `<li>${h(y)}</li>`).join('')}</ul><p class="srcs">Theo ${x.src.filter(z => /^https:\/\//.test(z[1])).map(z => `<a href="${h(z[1])}" target="_blank" rel="noopener noreferrer">${h(z[0])}</a>`).join(', ')}</p></details>`).join('') || '<p>Chưa có bài mới. Vài bữa nữa có thêm.</p>'}`;
 }
 
 // ----- Nghe và coi -----
@@ -239,23 +238,23 @@ const NHAC = [['Dạ cổ hoài lang', 'Cao Văn Lầu'], ['Tình anh bán chi�
 const lk = (u, t, c = 'btn') => `<a class="${c}" href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 function ngheHtml(w) {
   const i = soNgay(), B = [0, 1, 2].map(k => NHAC[(i * 3 + k + (w === 'o' ? 6 : 0)) % NHAC.length]);
-  return `<h1>${w === 'n' ? 'Coi tivi, nghe nhạc' : 'Coi, đọc và nghe'}</h1>${tiviHtml()}
-  <h2>Ba bài hôm nay</h2><div class="cho">${B.map(([t, a]) => lk('https://www.youtube.com/results?search_query=' + encodeURIComponent(`${t} ${a}`), `<b>${t}</b><span>${a}</span>`, 'bai')).join('')}</div>
+  const bar = thanhMuc([['lm', LMUC.nghe, [['tivi', 'Coi tivi'], ['nhac', 'Nhạc, truyện']]]]); if (LMUC.nghe === 'tivi') return bar + tiviHtml();
+  return `${bar}<h2 class="dau">Ba bài hôm nay</h2><div class="cho">${B.map(([t, a]) => lk('https://www.youtube.com/results?search_query=' + encodeURIComponent(`${t} ${a}`), `<b>${t}</b><span>${a}</span>`, 'bai')).join('')}</div>
   ${truyenHtml(w)}
   <h2>Đi chơi xa nhớ mang</h2><ul class="buoc"><li>Thuốc đủ ngày, dư thêm vài ngày, để túi xách tay. Mang theo toa.</li><li>Căn cước, thẻ bảo hiểm y tế, điện thoại sạc đầy.</li><li>Giày êm đã mang quen, nón, áo khoác mỏng, bình nước.</li><li>Nhắn con cháu biết đi đâu, ở đâu, chừng nào về.</li><li>Đi xe lâu thì cứ một hai tiếng xuống đi lại cho đỡ tê chân.</li></ul>${meoHtml(w)}`;
 }
 
 // ----- Trang của ông, trang của bà -----
-const LTAB = { o: [['now', 'Hôm nay', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['cay', 'Cây cảnh', 'M10 18V9M10 9c0-4 3-6 7-6 0 4-3 6-7 6zM10 12c0-3-3-5-7-5 0 3 3 5 7 5z'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Đọc, nghe', 'M7 15V4l9-2v11M7 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']], n: [['now', 'Cơm nhà', 'M3 9h14a7 7 0 0 1-14 0zM7 6V3M10 6V3M13 6V3'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Nghe, coi', 'M3 4h14v10H3zM7 17h6'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']] };
+const LTAB = { o: [['now', 'Hôm nay', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['ich', 'Bổ ích', 'M10 18V9M10 9c0-4 3-6 7-6 0 4-3 6-7 6zM10 12c0-3-3-5-7-5 0 3 3 5 7 5z'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Đọc, nghe', 'M7 15V4l9-2v11M7 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']], n: [['now', 'Cơm nhà', 'M3 9h14a7 7 0 0 1-14 0zM7 6V3M10 6V3M13 6V3'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Nghe, coi', 'M3 4h14v10H3zM7 17h6'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']] };
 const LAOTAB = w => LTAB[w].some(x => x[0] === tab) ? tab : 'now';
 function laoHtml() {
   const w = adult, t = tab = LAOTAB(w), N = h(nameOf(w)), g = new Date().getHours(), chaoL = g < 11 ? 'Chào buổi sáng' : g < 14 ? 'Trưa rồi' : g < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   const dau = `<p class="chaol"><b>${chaoL}, ${N}.</b> ${dayVN(ymd())} ${dm(ymd())}, ${amNoi(ymd())}.</p>`, T = thucDon(ymd());
   const lan1 = LS.get('laobiet_' + w, 0) ? '' : `<section class="note"><b>Nói trước để ${N} biết</b><p>Thuốc, huyết áp và chuyện trong người ghi ở đây thì ba mẹ của các cháu xem được, để còn chăm. Các cháu không thấy.</p><button class="btn" data-ob="biet">Biết rồi</button></section>`;
   const nhanh = `${thuocHtml(w)}${camHtml(w)}`;
-  const than = t === 'nha' ? nhaHtml() : t === 'khoe' ? khoeLao(w) : t === 'cay' ? cayHtml() : t === 'nghe' ? ngheHtml(w) : w === 'n' ? (DOIO ? comBa() : `${dau}${lan1}${nhanh}${comBa()}${viecHtml(w)}${meoHtml(w)}`)
+  const than = t === 'nha' ? nhaHtml() : t === 'khoe' ? khoeLao(w) : t === 'ich' ? ichHtml() : t === 'nghe' ? ngheHtml(w) : w === 'n' ? (DOIO ? comBa() : `${dau}${lan1}${nhanh}${comBa()}${viecHtml(w)}${meoHtml(w)}`)
     : `${dau}${lan1}${nhanh}${viecHtml(w)}<article class="mon"><small>Cơm nhà hôm nay</small>${T.man ? `<h3>${h(T.man.n)}</h3><p>${h(monPhu(T))}</p>` : `<p>${h(nameOf('n'))} chưa chọn món.</p>`}</article>${nhaTiles()}${meoHtml(w)}${goiHtml()}`;
-  return `<div class="par lao"><header><p class="me">${ava(w)}<span><b>${N}</b></span></p>${nutRa}</header>${than}<nav>${LTAB[w].map(([k, n, p]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${p}"/></svg>${n}${k === 'nha' ? `<span class="bdg">${huyHieu()}</span>` : ''}</button>`).join('')}</nav></div>`;
+  return `<div class="par lao"><header><p class="me">${ava(w)}<span><b>${N}</b></span></p>${nutRa}</header>${than}${nutNav('tab', t, LTAB[w])}</div>`;
 }
 
 // ----- Ba mẹ xem để hỗ trợ -----
@@ -354,8 +353,6 @@ function laoClick(d, b) {
   if (a === 'cam') { emit(w, 'cam', { v: +d.id }); veLai(); if (+d.id === 3) document.querySelector('.nguy')?.scrollIntoView({ block: 'center' }); return true; }
   if (a === 'viec') { emit(w, 'viec', { i: d.id, v: nayCua(w).viec[d.id] ? 0 : 1 }); veLai(); return true; }
   if (a === 'biet') { LS.set('laobiet_' + w, 1); render(); return true; }
-  if (a === 'tuoi') { emit('o', 'tuoi', { id: d.id }); if (!nayCua('o').viec.tuoi) emit('o', 'viec', { i: 'tuoi', v: 1 }); veLai(); return true; }
-  if (a === 'bocay') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Chạm lần nữa để bỏ'; return true; } emit('o', 'set', { v: { cay: (state('o').set.cay || []).filter(c => c.id !== d.id) } }); veLai(); return true; }
   return true;
 }
 function laoSubmit(f, form, val) {
@@ -363,7 +360,6 @@ function laoSubmit(f, form, val) {
   if (f === 'obnha') { emit('*', 'fam', { v: { songuoi: +val('on1'), be_ten: val('on2') || null, be_sinh: /^\d{4}-\d\d$/.test(val('on3')) ? val('on3') : '', be_co: +val('on4'), chay: +val('on5'), kieng: Object.keys(KYMON).filter(x => document.getElementById('ok-' + x).checked) } }); toast('Đã lưu'); veLai(); return true; }
   if (f === 'obthuoc' && laLao(k)) { const o = {}; for (const g in GIO) if (val('tg-' + g)) o[g] = val('tg-' + g); emit(k, 'set', { v: { thuoc: o, taikham: isDate(val('tg-kham')) ? val('tg-kham') : '', thuocTu: hm(Date.now()), thuocNgay: ymd() } }); toast('Đã lưu thuốc'); veLai(); return true; }
   if (f === 'obha' && laLao(k)) { const t = +val('h1'), m = +val('h2'); if (!(t > m)) { toast('Số trên phải lớn hơn số dưới, coi lại máy'); return true; } emit(k, 'ha', { t, m, w }); toast('Đã lưu huyết áp'); render(); return true; }
-  if (f === 'obcay' && w === 'o') { const n = val('cy1'); if (n) emit('o', 'set', { v: { cay: [...(state('o').set.cay || []), { id: uid(), n, k: +val('cy2') }] } }); render(); return true; }
   if (f === 'obsdt' && !laLao(w)) { emit('*', 'fam', { v: { sdt_b: val('dt-b').replace(/ /g, ''), sdt_m: val('dt-m').replace(/ /g, '') } }); toast('Đã lưu số'); veLai(); return true; }
   return true;
 }

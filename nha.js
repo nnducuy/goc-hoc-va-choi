@@ -11,7 +11,7 @@ async function loadNews() {
   try {
     const r = await fetch('moi.json', { cache: 'no-cache' }); if (!r.ok) return;
     const j = await r.json(); if (!Array.isArray(j.items)) return;
-    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {}, truyen: Array.isArray(j.truyen) ? j.truyen : [], tivi: Array.isArray(j.tivi) ? j.tivi : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
+    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {}, truyen: Array.isArray(j.truyen) ? j.truyen : [], tivi: Array.isArray(j.tivi) ? j.tivi : [], ich: Array.isArray(j.ich) ? j.ich : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
     if (['home', 'world'].includes(view) || (view === 'parent' && parentOk && ['now', 'hoc'].includes(tab) && !C && !F5 && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName))) render();
   } catch {}
 }
@@ -40,7 +40,9 @@ const mix = g => shuffle(g.slice(1));
 // Con thì tự đọc sẵn, ba mẹ thì tắt sẵn
 const docKey = () => C && 'bm'.includes(C.w) ? 'tudoc_lon' : 'tudoc';
 const autoOn = () => voiceOK && LS.get(docKey(), docKey() === 'tudoc');
+let TUCHUYEN = '';
 function openCard(w, id) {
+  if (['home', 'world'].includes(view)) TUCHUYEN = view;
   const x = byId(id); if (!x) return;
   C = { w, x, step: -1, g: null, c: null, go: mix(x.g), co: mix(x.c), t: Date.now(), old: !!seen(w)[id] };
   return w === kid && view !== 'parent' ? go('card') : (render(), scrollTo(0, 0));
@@ -229,7 +231,7 @@ function nhaClick(d, b) {
   const ro = view === 'parent';
   if (ro && !parentOk) return false;
   if (d.ke) { const x = NEWS.truyen.find(x => x.id === d.ke); if (x) sayVN([x.t, ...x.s, x.y, x.talk].join(' ')); return true; }
-  if (d.a === 'toithach') { document.getElementById('thach')?.scrollIntoView(); return true; }
+  if (d.a === 'toithach') { DAU = 'ru'; render(); scrollTo(0, 0); return true; }
   if (d.truyen) { TR = d.truyen; hush(); if (view === 'home') go('world'); else render(); document.getElementById('truyen')?.scrollIntoView(); return true; }
   if (d.khoe && !ro && kid) {
     const x = chuyenCua(d.khoe), n = sayTxt(); if (!x || daKhoe(kid, x.id)) return true;
@@ -248,7 +250,7 @@ function nhaClick(d, b) {
     case 'cdoc': docCard(); return true;
     case 'ctudoc': LS.set(docKey(), !autoOn()); hush(); render(); return true;
     case 'cend': C.step++; render(); scrollTo(0, 0); autoDoc(); return true;
-    case 'cquit': hush(); C = null; ro ? render() : go('home'); return true;
+    case 'cquit': { const v = !ro && TUCHUYEN; hush(); C = null; ro ? render() : go(v || 'home'); veChoCu(); return true; }
     case 'cdone': {
       hush(); const { w, x, g, c, t, old } = C;
       if (!old) { emit(w, 'card', { id: x.id, g: +(g === x.g[1]), c: +(c === x.c[1]), say: sayTxt(), sec: Math.min(300, Math.round((Date.now() - t) / 1000)) }); if (!ro) { if (Object.values(seen(w)).filter(d => d.date === ymd()).length <= 3) toast('Lượm được 2 sao'); awardNew(w); } }

@@ -234,7 +234,7 @@ document.addEventListener('click', e => {
   if (a === 'loa' || a === 'cham') { const t = d.t; return noiAnh(t, null, a === 'cham' ? 0.6 : cham.r, q?.t === 'thoai' && t === q.q[q.i].ho ? 'en-US' : 'en-GB'); }
   if (a === 'mo') { if (AH) { luuAnh(); AH = null; } return moAnh(d.k); }
   if (a === 'cnha') { if (!daNoi(ymd()).has(w)) emit(w, 'cnha', { q: ymd() }); soat(); const y = scrollY; render(); return scrollTo(0, y); }
-  if (a === 'dau') { TD.g = 'tri'; TD.top = 'nhaanh'; TD.b = TD.b || khac()[0]; sub = 'dau'; DU = null; if (adult) { tab = 'nha'; return render(), scrollTo(0, 0); } return go('nha'); }
+  if (a === 'dau') { TD.g = 'tri'; TD.top = 'nhaanh'; TD.b = TD.b || khac()[0]; sub = 'dau'; DAU = 'ru'; DU = null; if (adult) { tab = 'nha'; return render(), scrollTo(0, 0); } return go('nha'); }
   if (a === 'kich') { const t = monday(ymd()); KD = { k: KICH[Math.round(dateOf(t).getTime() / 6048e5) % KICH.length], i: 0, v: [w, ...khac()], t0: Date.now() }; render(); return scrollTo(0, 0); }
   if (KD) {
     if (a === 'kc') { KD.i = +d.i; const y = scrollY; render(); scrollTo(0, y); return noiAnh(KD.k.c[KD.i][1]); }
