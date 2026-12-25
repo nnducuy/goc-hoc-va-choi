@@ -132,3 +132,4 @@ body[data-kid=p] .face9 i{display:none}
 .fboard{background:var(--soft);padding:16px 18px;border-radius:min(var(--r),20px)}.fboard .hb i{background:#fff}.fboard .hb u{background:var(--main)}.fboard p:last-child{margin:0}
 .par .tabs:not(.small){flex-wrap:wrap;overflow:visible}.bars.nho{gap:4px}.bars.nho em,.bars.nho span{font-size:12px}
 .tblw{overflow-x:auto}.par table{border-collapse:collapse;width:100%;max-width:560px}.par th,.par td{text-align:start;padding:9px 12px 9px 0;border-bottom:1px solid #c5cad6;font-variant-numeric:tabular-nums}
+.who .pa{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px;width:100%;margin:auto}.pa button{display:grid;gap:2px;min-height:72px;padding:10px 14px;border:2px solid #16181f;border-radius:12px;background:#fff;text-align:center;align-content:center}.pa b{font-size:22px;line-height:1.2}.who .pa small{font-size:14px}

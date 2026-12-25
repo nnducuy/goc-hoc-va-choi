@@ -1,10 +1,10 @@
 // Cả nhà cùng học: chuyện hay mỗi ngày, đố vui cả nhà, sức khỏe của con, báo cáo tháng và năm.
 // Nội dung nằm trong moi.json, được cập nhật định kỳ. Mỗi mục đều ghi nguồn.
 const CAT = { thegioi: 'Thế giới', vietnam: 'Việt Nam', que: 'Miền Tây', khoahoc: 'Khoa học', thiennhien: 'Thiên nhiên', congnghe: 'Công nghệ', thethao: 'Thể thao', nghethuat: 'Khéo tay', cuocsong: 'Cuộc sống', vieccuaba: 'Việc của ba', quan: 'Quán của mẹ', nuoicon: 'Nuôi con' };
-const WHOM = { k: '', p: '', b: 'Ba', m: 'Mẹ' }, ALL = ['k', 'p', 'b', 'm'];
+const ALL = ['k', 'p', 'b', 'm'];
 const LIKE = { k: ['congnghe', 'thethao', 'khoahoc'], p: ['nghethuat', 'thiennhien'] };
 const so = (x, n = 1) => x.toFixed(n).replace('.', ',');
-const who4 = w => WHOM[w] || nameOf(w);
+const who4 = nameOf;
 let NEWS = { updated: '', items: [], quiz: {} }, newsAt = 0;
 async function loadNews() {
   if (Date.now() - newsAt < 36e5) return;
@@ -141,9 +141,8 @@ function healthTab() {
 // ----- Phần học của ba mẹ -----
 function studyTab() {
   if (C) return cardHtml(); if (F5) return quizHtml();
-  const w = LS.get('nguoilon', 'b'), T = todayCards(w), S = seen(w), old = Object.keys(S).map(byId).filter(Boolean).reverse(), q = quizNow();
-  return `<div class="tabs small">${['b', 'm'].map(x => `<button data-nl="${x}" aria-pressed="${w === x}">${WHOM[x]}</button>`).join('')}</div>
-  <h2>Hôm nay ${WHOM[w].toLowerCase()} xem gì</h2><p>Mỗi mục khoảng 2 phút: một mục cho công việc, còn lại là chuyện các con cũng đang nghe.</p><div class="duo">${T.next.map(cardTile).join('') || '<p class="empty">Hôm nay xem đủ rồi. Nội dung mới nhất ngày ' + (isDate(NEWS.updated) ? dm(NEWS.updated) : '') + '.</p>'}</div>
+  const w = adult, T = todayCards(w), S = seen(w), old = Object.keys(S).map(byId).filter(Boolean).reverse(), q = quizNow();
+  return `<h2>Hôm nay ${h(nameOf(w))} xem gì</h2><p>Mỗi mục khoảng 2 phút: một mục cho công việc, còn lại là chuyện các con cũng đang nghe.</p><div class="duo">${T.next.map(cardTile).join('') || '<p class="empty">Hôm nay xem đủ rồi. Nội dung mới nhất ngày ' + (isDate(NEWS.updated) ? dm(NEWS.updated) : '') + '.</p>'}</div>
   ${q ? `<h2>Đố cả nhà</h2>${quizBoard(q, w)}` : ''}<h2>Chuyện để nói với con</h2>${two(talkList)}
   ${T.more.length ? `<h2>Xem thêm</h2><div class="duo">${T.more.slice(0, 6).map(cardTile).join('')}</div>` : ''}
   ${old.length ? `<h2>Đã xem</h2><div class="tops">${old.map(x => `<button data-card="${h(x.id)}"><b>${h(x.t)}</b><span>${h(CAT[x.cat] || '')}</span></button>`).join('')}</div>` : ''}`;
@@ -200,9 +199,8 @@ function nhaClick(d, b) {
   const sayTxt = () => (document.getElementById('csay')?.value || '').trim();
   const ro = view === 'parent';
   if (ro && !parentOk) return false;
-  if (d.card) { openCard(ro ? LS.get('nguoilon', 'b') : kid, d.card); autoDoc(); return true; }
+  if (d.card) { openCard(ro ? adult : kid, d.card); autoDoc(); return true; }
   if (d.quiz) { openQuiz(d.quiz); return true; }
-  if (d.nl) { LS.set('nguoilon', d.nl); render(); return true; }
   if (d.per) { per = d.per; wk = 0; render(); return true; }
   if (d.cg != null && C) { C.g = C.go[+d.cg]; C.step = 0; render(); scrollTo(0, 0); autoDoc(); return true; }
   if (d.cc != null && C) { C.c = C.co[+d.cc]; render(); return true; }

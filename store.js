@@ -83,7 +83,7 @@ function state(kid) {
   return CACHE[kid] = S;
 }
 const family = () => EV.filter(e => e.kid === '*' && e.t === 'fam').sort((a, b) => a.ts - b.ts).reduce((o, e) => ({ ...o, ...e.d.v }), {});
-const nameOf = k => family()['name_' + k] || KKPP.names[k];
+const nameOf = k => family()['name_' + k] || KKPP.names[k] || { b: 'Ba', m: 'Mẹ' }[k];
 // Huy chương: [mã, tên, giá trị hiện tại, mốc, có quà thật]
 function medals(S) {
   const strong = Object.values(S.topics).filter(([c, n]) => n >= 20 && c / n >= 0.85).length;
