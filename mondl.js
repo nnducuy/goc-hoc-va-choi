@@ -150,6 +150,8 @@ c32|Canh cải xanh cá thác lác||caixanh,dam_ca|r:Cải bẹ xanh=170g,t:Ch�
 c33|Canh rau má thịt bằm||rauma,dam_heo|r:Rau má=130g,t:Thịt nạc bằm=35g||Bằm thật nhuyễn rau má, nấu kỹ với thịt, cho ăn ít một
 c34|Canh mướp nấu nấm rơm thịt bằm||muop,namrom,dam_heo|r:Mướp=140g,r:Nấm rơm=40g,t:Thịt nạc bằm=30g,r:Hành lá||Mướp và nấm nấu mềm, bằm nhỏ với thịt
 c35|Canh củ cải trắng thịt bằm||cucai,dam_heo|r:Củ cải trắng=170g,t:Thịt nạc bằm=35g,r:Hành lá||Củ cải nấu nhừ, tán nhuyễn với thịt
+c37|Canh xà lách son thịt bằm||xalachson,dam_heo|r:Xà lách son=160g,t:Thịt nạc bằm=35g,r:Hành lá||Lấy lá non bằm nhỏ, nấu kỹ thêm 5 phút với thịt
+c38|Canh xà lách son nấu tôm khô||xalachson,dam_tom|r:Xà lách son=170g,k:Tôm khô=8g,r:Hành lá||Lấy lá non bằm nhỏ nấu mềm, bỏ tôm khô, thêm chút đậu hũ dầm nát
 c36|Canh bí rợ nấu tôm khô nước cốt dừa||bido,dam_tom|r:Bí đỏ=170g,k:Tôm khô=5g,t:Đậu hũ=0.3c,k:Nước cốt dừa|Ngâm tôm khô cho nở, nấu 10 phút lấy nước ngọt; Cho bí vô nấu mềm; Cho đậu hũ, rưới ít nước cốt dừa rồi tắt bếp|Bí đỏ và đậu hũ tán nhuyễn, bỏ tôm khô
 `);
 // Ngày rằm, mùng một nếu nhà bật ăn chay
