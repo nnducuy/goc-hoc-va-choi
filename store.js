@@ -26,7 +26,7 @@ const DEF = { goal: 45, sleep: '21:45', lock: true, gameMin: 15, topics: {}, exa
 // Gộp sự kiện thành trạng thái hiện tại của một bé
 function state(kid) {
   if (CACHE[kid]) return CACHE[kid];
-  const S = { days: {}, topics: {}, box: {}, missions: {}, redeems: {}, gifts: {}, helps: {}, skills: {}, best: {}, seen: {}, set: { ...DEF, ...(kid === 'p' ? { goal: 30, sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, fixed: 0, correct: 0 };
+  const S = { days: {}, topics: {}, box: {}, missions: {}, redeems: {}, gifts: {}, helps: {}, skills: {}, best: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { goal: 30, sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, fixed: 0, correct: 0 };
   const day = d => S.days[d] ??= { st: {}, sec: 0, c: 0, n: 0, sub: {}, top: {}, hab: {}, mood: null, note: '', game: 0, stars: 0 };
   const give = (d, n) => { S.earned += n; day(d).stars += n; };
   for (const e of [...EV].sort((a, b) => a.ts - b.ts)) {
@@ -63,6 +63,9 @@ function state(kid) {
     else if (e.t === 'helpres') { if (S.helps[d.id]) Object.assign(S.helps[d.id], { c: d.c, n: d.n }); }
     else if (e.t === 'helpok') { if (S.helps[d.id]) S.helps[d.id].open = false; }
     else if (e.t === 'game') { D.game += d.sec; if (d.best != null) { const b = S.best[d.g]; S.best[d.g] = b == null ? d.best : d.low ? Math.min(b, d.best) : Math.max(b, d.best); } }
+    else if (e.t === 'card') { if (!S.cards[d.id]) { S.cards[d.id] = d; D.sec += d.sec || 0; D.cards = (D.cards || 0) + 1; if (D.cards <= 3) give(d.date, 2); } }
+    else if (e.t === 'famq') { if (!S.fam[d.w]) { S.fam[d.w] = 1; give(d.date, 5); } }
+    else if (e.t === 'body') { const w = monday(d.date); if (!S.body[w]) { S.body[w] = 1; give(d.date, 5); } }
     else if (e.t === 'set') Object.assign(S.set, d.v);
   }
   // Chuỗi ngày: đủ 4 ô là một ngày học. Mỗi 7 ngày được nghỉ 1 ngày mà không đứt chuỗi.
@@ -93,6 +96,7 @@ function medals(S) {
     ['m3', '3 thử thách', S.mOk, 3], ['m12', '12 thử thách', S.mOk, 12, 1],
     ['k8', '8 kỹ năng sống', Object.keys(S.skills).length, 8], ['k24', '24 kỹ năng sống', Object.keys(S.skills).length, 24, 1],
     ['t3', 'Vững 3 chủ đề', strong, 3, 1],
+    ['h10', '10 chuyện hay', Object.keys(S.cards).length, 10], ['h50', '50 chuyện hay', Object.keys(S.cards).length, 50, 1], ['n8', '8 tuần đố cả nhà', Object.keys(S.fam).length, 8, 1],
   ].map(([id, n, v, max, gift]) => ({ id, n, v: Math.min(v, max), max, gift, got: v >= max || EV.some(e => e.t === 'medal' && e.kid === S._k && e.d.m === id) }));
 }
 function medalsOf(kid) { const S = state(kid); S._k = kid; return medals(S); }
@@ -104,8 +108,8 @@ function awardNew(kid) {
   return fresh;
 }
 
-function report(kid, from) {
-  const S = state(kid), days = [...Array(7)].map((_, i) => addDays(from, i)), W = { from, days: [], min: 0, c: 0, n: 0, sub: {}, top: {}, hab: {}, moods: [], notes: [], active: 0, stars: 0, game: 0 };
+function report(kid, from, len = 7) {
+  const S = state(kid), days = [...Array(len)].map((_, i) => addDays(from, i)), W = { from, days: [], min: 0, c: 0, n: 0, sub: {}, top: {}, hab: {}, moods: [], notes: [], active: 0, stars: 0, game: 0 };
   for (const d of days) {
     const D = S.days[d]; W.days.push({ d, min: D ? Math.round(D.sec / 60) : 0, st: D ? Object.keys(D.st).length : 0 });
     if (!D) continue;
@@ -119,8 +123,9 @@ function report(kid, from) {
   W.min = Math.round(W.min); W.game = Math.round(W.game);
   const tops = Object.entries(W.top).filter(([, [, n]]) => n >= 4).map(([t, [c, n]]) => ({ t, name: topicName(kid, t), p: Math.round(c / n * 100), n })).sort((a, b) => a.p - b.p);
   W.weak = tops.filter(t => t.p < 70).slice(0, 3); W.strong = tops.filter(t => t.p >= 85).slice(-3).reverse();
-  W.missions = Object.values(S.missions).filter(m => m.status === 'ok' && m.done >= from && m.done <= days[6]).length;
-  W.spots = spots(kid, from, days[6]);
+  W.missions = Object.values(S.missions).filter(m => m.status === 'ok' && m.done >= from && m.done <= days[len - 1]).length;
+  W.cards = Object.values(S.cards).filter(d => d.date >= from && d.date <= days[len - 1]);
+  W.spots = spots(kid, from, days[len - 1]);
   return W;
 }
 // Những chỗ con đã phải nhờ trang giảng lại, gom theo từng ý kiến thức

@@ -122,3 +122,13 @@ body[data-kid=p] .face9 i{display:none}
 @media(max-width:520px){.ops{grid-template-columns:1fr}.ops button{min-height:58px}.hb{grid-template-columns:1fr 104px}.hb i{grid-row:2;grid-column:1/-1}.who>button{min-height:330px}.who small{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.face9 .next{animation:nx 1.6s ease-in-out infinite alternate}@keyframes nx{to{transform:scale(1.04)}}}
+
+/* cả nhà cùng học */
+.world{margin-bottom:12px}.tile.story{background:var(--main);color:var(--on)}.tile small{font-size:14px;font-weight:600}.par .tile.story{background:#fff;color:#16181f}
+.lesson.story{max-width:720px}.story h1{font-size:clamp(25px,4.2vw,36px)}.story .big{font-size:clamp(21px,3vw,26px);line-height:1.45;min-height:6.5em;margin:18px 0}
+.guess{display:inline-block;background:var(--soft);padding:6px 14px;border-radius:99px;font-weight:600}.guess.ok{background:#c9f2d8;color:#0a3d20}
+.pips{display:flex;gap:6px}.pips i{height:8px;flex:1;border-radius:99px;background:var(--soft)}.pips .on{background:var(--main)}
+.talk{font-size:20px;background:var(--soft);padding:18px 20px;border-radius:min(var(--r),20px)}.srcs{font-size:14px;margin-top:18px}.srcs a{color:inherit}
+.fboard{background:var(--soft);padding:16px 18px;border-radius:min(var(--r),20px)}.fboard .hb i{background:#fff}.fboard .hb u{background:var(--main)}.fboard p:last-child{margin:0}
+.par .tabs:not(.small){flex-wrap:wrap;overflow:visible}.bars.nho{gap:4px}.bars.nho em,.bars.nho span{font-size:12px}
+.tblw{overflow-x:auto}.par table{border-collapse:collapse;width:100%;max-width:560px}.par th,.par td{text-align:start;padding:9px 12px 9px 0;border-bottom:1px solid #c5cad6;font-variant-numeric:tabular-nums}
