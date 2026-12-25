@@ -11,7 +11,9 @@ const monday = s => addDays(s, -((dateOf(s).getDay() + 6) % 7));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const hash = s => { let h = 5381; for (const c of 'kkpp' + s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 
-let EV = LS.get('ev', []), OUT = LS.get('out', []), SEQ = LS.get('seq', 0), CACHE = {};
+// Tin nhắn và nước cờ cũ hơn 90 ngày chỉ giữ trong Google Sheet, để bộ nhớ máy không đầy
+const TAM = ['chat', 'cre', 'cdel', 'vote', 'duel', 'dmove', 'dans'];
+let OUT = LS.get('out', []), EV = LS.get('ev', []).filter(e => !TAM.includes(e.t) || e.ts > Date.now() - 90 * 864e5 || OUT.includes(e.id)), SEQ = LS.get('seq', 0), CACHE = {};
 function emit(kid, t, d = {}) {
   // Giờ các máy có thể lệch nhau: việc mới luôn xếp sau mọi việc máy này đã thấy
   const ts = EV.reduce((m, x) => Math.max(m, x.ts + 1), Date.now());
@@ -26,7 +28,7 @@ const DEF = { goal: 45, sleep: '21:45', lock: true, gameMin: 15, topics: {}, exa
 // Gộp sự kiện thành trạng thái hiện tại của một bé
 function state(kid) {
   if (CACHE[kid]) return CACHE[kid];
-  const S = { days: {}, topics: {}, box: {}, missions: {}, redeems: {}, gifts: {}, helps: {}, skills: {}, best: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { goal: 30, sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, fixed: 0, correct: 0 };
+  const S = { days: {}, topics: {}, box: {}, missions: {}, redeems: {}, gifts: {}, helps: {}, skills: {}, best: {}, seen: {}, cards: {}, fam: {}, body: {}, set: { ...DEF, ...(kid === 'p' ? { goal: 30, sleep: '21:30' } : {}), rewards: REWARDS[kid].map(([n, c]) => ({ n, c })) }, earned: 0, spent: 0, fixed: 0, correct: 0, khen: 0, dau: 0, hoi: 0 };
   const day = d => S.days[d] ??= { st: {}, sec: 0, c: 0, n: 0, sub: {}, top: {}, hab: {}, mood: null, note: '', game: 0, stars: 0 };
   const give = (d, n) => { S.earned += n; day(d).stars += n; };
   for (const e of [...EV].sort((a, b) => a.ts - b.ts)) {
@@ -66,6 +68,9 @@ function state(kid) {
     else if (e.t === 'card') { if (!S.cards[d.id]) { S.cards[d.id] = d; D.sec += d.sec || 0; D.cards = (D.cards || 0) + 1; if (D.cards <= 3) give(d.date, 2); } }
     else if (e.t === 'famq') { if (!S.fam[d.w]) { S.fam[d.w] = 1; give(d.date, 5); } }
     else if (e.t === 'body') { const w = monday(d.date); if (!S.body[w]) { S.body[w] = 1; give(d.date, 5); } }
+    else if (e.t === 'dq') { if (!D.hoi) { D.hoi = 1; S.hoi++; give(d.date, 1); } }
+    else if (e.t === 'khen') { S.khen++; if (!D.khen) { D.khen = 1; give(d.date, 1); } }
+    else if (e.t === 'dplay') { S.dau++; D.dau = (D.dau || 0) + 1; if (D.dau <= 2) give(d.date, 3); }
     else if (e.t === 'set') Object.assign(S.set, d.v);
   }
   // Chuỗi ngày: đủ 4 ô là một ngày học. Mỗi 7 ngày được nghỉ 1 ngày mà không đứt chuỗi.
@@ -97,6 +102,7 @@ function medals(S) {
     ['k8', '8 kỹ năng sống', Object.keys(S.skills).length, 8], ['k24', '24 kỹ năng sống', Object.keys(S.skills).length, 24, 1],
     ['t3', 'Vững 3 chủ đề', strong, 3, 1],
     ['h10', '10 chuyện hay', Object.keys(S.cards).length, 10], ['h50', '50 chuyện hay', Object.keys(S.cards).length, 50, 1], ['n8', '8 tuần đố cả nhà', Object.keys(S.fam).length, 8, 1],
+    ['v5', '5 trận cùng cả nhà', S.dau, 5], ['v30', '30 trận cùng cả nhà', S.dau, 30, 1], ['l10', '10 lời khen trao đi', S.khen, 10, 1], ['a14', '14 ngày trả lời câu hỏi', S.hoi, 14, 1],
   ].map(([id, n, v, max, gift]) => ({ id, n, v: Math.min(v, max), max, gift, got: v >= max || EV.some(e => e.t === 'medal' && e.kid === S._k && e.d.m === id) }));
 }
 function medalsOf(kid) { const S = state(kid); S._k = kid; return medals(S); }
@@ -158,11 +164,12 @@ function advice(kid, W, P) {
 // ----- Ảnh: giữ trong máy (IndexedDB), gửi lên Drive của ba mẹ khi đã kết nối -----
 const idb = () => new Promise((ok, no) => { const r = indexedDB.open('kkpp', 1); r.onupgradeneeded = () => r.result.createObjectStore('photo'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const MEM = {};
-async function photoPut(id, data) { MEM[id] = data; try { const db = await idb(); await new Promise((ok, no) => { const t = db.transaction('photo', 'readwrite'); t.objectStore('photo').put(data, id); t.oncomplete = ok; t.onerror = () => no(t.error); }); return true; } catch { return false; } }
-async function photoGet(id) {
+// nang: tệp nặng như clip, không giữ trong bộ nhớ tạm
+async function photoPut(id, data, nang) { if (!nang) MEM[id] = data; try { const db = await idb(); await new Promise((ok, no) => { const t = db.transaction('photo', 'readwrite'); t.objectStore('photo').put(data, id); t.oncomplete = ok; t.onerror = () => no(t.error); }); return true; } catch { return false; } }
+async function photoGet(id, nang) {
   if (MEM[id]) return MEM[id];
-  try { const db = await idb(); const v = await new Promise((ok, no) => { const r = db.transaction('photo').objectStore('photo').get(id); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); if (v) return MEM[id] = v; } catch {}
-  if (NET().api) { const r = await call({ op: 'photo', id }).catch(() => null); if (r?.data && /^data:image\/jpeg;base64,[\w+/=]+$/.test(r.data)) { photoPut(id, r.data); return r.data; } }
+  try { const db = await idb(); const v = await new Promise((ok, no) => { const r = db.transaction('photo').objectStore('photo').get(id); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); if (v) { if (!nang) MEM[id] = v; return v; } } catch {}
+  if (NET().api) { const r = await call({ op: 'photo', id }).catch(() => null); if (r?.data && /^data:image\/jpeg;base64,[\w+/=]+$/.test(r.data)) { photoPut(id, r.data, nang); return r.data; } }
   return null;
 }
 function shrink(file) {
@@ -185,26 +192,42 @@ async function call(body) {
   return j;
 }
 function syncSoon() { clearTimeout(timer); timer = setTimeout(sync, 1500); }
+// Sự kiện có ảnh hoặc clip thì chờ tệp lên xong mới gửi, để máy khác mở ra là xem được
+function held() { const P = LS.get('ph', []); return e => P.length > 0 && (P.includes(e.d.photo) || P.includes(e.d.ph) || (e.t === 'chat' && !!e.d.v && P.some(x => x.startsWith(e.d.v + 'c')))); }
+let again = false, uping = false;
 async function sync() {
   const n = NET();
-  if (!n.api || !n.code || syncing) return;
-  syncing = true;
+  if (!n.api || !n.code) return;
+  if (syncing) { again = true; return; }
+  syncing = true; let ok = true; const sent = [];
   try {
-    const PH = LS.get('ph', []);
-    for (const id of [...PH]) { const data = await photoGet(id); if (data) await call({ op: 'upload', id, data }); LS.set('ph', LS.get('ph', []).filter(x => x !== id)); }
-    for (;;) {
-      const ids = OUT.slice(0, 200), set = new Set(ids);
-      const r = await call({ op: 'sync', since: SEQ, events: EV.filter(e => set.has(e.id)) });
-      const have = new Set(EV.map(e => e.id)), add = r.events.filter(e => e && e.id && e.d && !have.has(e.id));
-      EV.push(...add); OUT = OUT.filter(i => !set.has(i)); SEQ = r.seq;
-      LS.set('ev', EV); LS.set('out', OUT); LS.set('seq', SEQ);
-      if (add.length) { CACHE = {}; dispatchEvent(new Event('kkpp-data')); }
-      if (!OUT.length && !r.more) break;
-    }
+    do {
+      again = false;
+      for (;;) {
+        const giu = held(), cho = new Set(OUT), send = EV.filter(e => cho.has(e.id) && !giu(e)).slice(0, 200), set = new Set(send.map(e => e.id));
+        const r = await call({ op: 'sync', since: SEQ, events: send });
+        const have = new Set(EV.map(e => e.id)), add = r.events.filter(e => e && e.id && e.d && !have.has(e.id));
+        EV.push(...add); OUT = OUT.filter(i => !set.has(i)); SEQ = r.seq; sent.push(...send);
+        LS.set('ev', EV); LS.set('out', OUT); LS.set('seq', SEQ);
+        if (add.length) { CACHE = {}; dispatchEvent(new CustomEvent('kkpp-data', { detail: add })); }
+        if (!r.more && send.length < 200) break;
+      }
+    } while (again);
     syncErr = ''; LS.set('last', Date.now());
-  } catch (e) { syncErr = e.message || 'Mất mạng'; }
+  } catch (e) { ok = false; syncErr = e.message || 'Mất mạng'; }
   syncing = false;
+  if (sent.length) pushOut(sent);
+  if (ok) await upload();
+}
+async function upload() {
+  if (uping || !LS.get('ph', []).length) return;
+  uping = true; let ok = true;
+  try {
+    for (const id of LS.get('ph', [])) { const data = await photoGet(id, true); if (data) await call({ op: 'upload', id, data }); LS.set('ph', LS.get('ph', []).filter(x => x !== id)); dispatchEvent(new Event('kkpp-up')); }
+  } catch (e) { ok = false; syncErr = e.message || 'Mất mạng'; }
+  uping = false;
+  if (ok) await sync();
 }
 addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync());
-setInterval(() => document.visibilityState === 'visible' && sync(), 60000);
+setInterval(() => document.visibilityState === 'visible' && sync(), 30000);
