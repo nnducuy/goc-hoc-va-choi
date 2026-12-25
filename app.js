@@ -272,7 +272,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, val = id => document.getElementById(id)?.value || '';
   if (ketClick(d, b) || nhaClick(d, b) || onClick(d, b) || lonClick(d)) return;
   if (d.kid) { parentOk = false; unlocked = null; if (!anyPin()) return toast('Ba hoặc mẹ vào tạo mã trước, rồi con tạo mã của con nha'); kid = d.kid; adult = null; return go('home'); }
-  if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = TR = BA = null; DU = null; kid = null; return go('parent'); }
+  if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = TR = null; DU = null; kid = null; return go('parent'); }
   if (d.n) return lockKey(d.n);
   if (d.go) { C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
   if (d.muon) return lamGi(d.muon);
@@ -284,7 +284,7 @@ document.addEventListener('click', async e => {
   if (d.cham) { emit(kid || adult, 'cham', { g: arg, v: +d.cham }); b.closest('.cham').innerHTML = '<span>Ghi rồi, cảm ơn nha!</span>'; return; }
   if (d.game) return GAMES[d.game].free ? go('game', d.game) : moTro(d.game);
   if (d.rw) { const r = state(kid).set.rewards[+d.rw]; if (state(kid).stars < r.c) return; if (b.dataset.sure) { emit(kid, 'redeem', { rid: uid(), n: r.n, c: +r.c }); toast('Đã báo ba mẹ chuẩn bị quà rồi nha!'); return render(); } b.dataset.sure = 1; b.querySelector('span').textContent = 'Chạm lần nữa để chắc chắn'; return; }
-  if (d.tab) { tab = d.tab; C = F5 = TR = BA = DU = U = QZ = null; hush(); return render(); }
+  if (d.tab) { tab = d.tab; C = F5 = TR = DU = U = QZ = null; hush(); return render(); }
   if (d.pk) { pk = d.pk; return render(); }
   if (d.wk) { wk = Math.max(0, wk + +d.wk); return render(); }
   if (view === 'parent' && parentOk) {
