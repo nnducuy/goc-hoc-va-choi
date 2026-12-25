@@ -2,8 +2,8 @@
 const lop = w => w === 'p' && lopCua('p') < 7 ? 'p' : 'k';
 // Mỗi trò rèn điều gì: chỉ ba mẹ thấy, trong mục Con dạo này
 const REN = {
-  xao: 'Khoa học, lịch sử, địa lý và cách nghi ngờ tin lạ', tiem: 'Tính nhẩm, tiền thối, phần trăm', mau: 'Tỉ lệ và phân số', sutxa: 'Góc, lực và đường bay', chu: 'Từ tiếng Anh và chính tả',
-  the: 'Từ tiếng Anh và trí nhớ', robot: 'Tư duy lập trình, hình dung hướng', rubik: 'Không gian và kiên nhẫn', tinh: 'Kỹ năng sống', tho: 'Thở chậm, tự làm dịu mình', mua: 'Nghỉ ngơi',
+  xao: 'Khoa học, lịch sử, địa lý và cách nghi ngờ tin lạ', tiem: 'Tính nhẩm, tiền thối, phần trăm', mau: 'Tỉ lệ và phân số', battuong: 'Góc phản xạ, tính trước đường đi', khoi: 'Hình khối và xoay hình trong đầu', truot: 'Tính trước nhiều bước', chu: 'Từ tiếng Anh và chính tả',
+  the: 'Từ tiếng Anh và trí nhớ', tinh: 'Kỹ năng sống', tho: 'Thở chậm, tự làm dịu mình', mua: 'Nghỉ ngơi',
 };
 // Câu | thật (1) hay xạo (0) | giải thích
 const XAO = `Sao Kim nóng hơn Sao Thủy, dù nằm xa Mặt Trời hơn|1|Sao Kim có lớp khí dày như cái mền, giữ nhiệt lại nên nóng khoảng 465 độ.
@@ -60,9 +60,9 @@ Object.assign(GAMES, {
       const moi = () => { L = layXao(8); i = c = 0; ve(); };
       const ve = v => {
         const x = L[i];
-        if (!x) { root.innerHTML = `<p class="big">${c >= 7 ? 'Khó ai xạo được mình!' : c >= 4 ? 'Cũng bén đó nha!' : 'Bị xạo hơi nhiều, mà vui!'}</p><p>Đoán trúng ${c} trên ${L.length}. Giờ đem mấy câu này đi đố người khác.</p>`; end({ best: c }); return choi(root, 'Chơi mẻ nữa', moi); }
-        root.innerHTML = `<p class="xao">${h(x.q)}</p>${v == null ? '<div class="hai"><button class="btn" data-v="1">Thật</button><button class="btn alt" data-v="0">Xạo</button></div>' : `<p class="big">${x.a ? 'Chuyện thật!' : 'Xạo đó!'} ${v === x.a ? 'Mình đoán trúng.' : 'Bị lừa rồi.'}</p><p class="giai">${h(x.x)}</p><button class="btn" id="tiep">${i < L.length - 1 ? 'Chuyện khác' : 'Xem kết quả'}</button>`}`;
-        root.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const k = b.dataset.v === '1'; if (k === x.a) c++; ve(k); });
+        if (!x) { root.innerHTML = `<p class="big">${c >= 7 ? 'Khó ai xạo được mình!' : c >= 4 ? 'Cũng bén đó nha!' : 'Bị xạo hơi nhiều, mà vui!'}</p><p><b>Đoán trúng ${c} trên ${L.length} câu.</b> Giờ đem mấy câu này đi đố người khác.</p>`; if (c) end({ best: c }); return choi(root, 'Chơi mẻ nữa', moi); }
+        root.innerHTML = `<p class="muted">Câu ${i + 1} trên ${L.length}, đoán trúng ${c}</p><p class="xao">${h(x.q)}</p>${v == null ? '<div class="hai"><button class="btn" data-v="1">Thật</button><button class="btn alt" data-v="0">Xạo</button></div>' : `<p class="big">${x.a ? 'Chuyện thật!' : 'Xạo đó!'} ${v === x.a ? 'Mình đoán trúng.' : 'Bị lừa rồi.'}</p><p class="giai">${h(x.x)}</p><button class="btn" id="tiep">${i < L.length - 1 ? 'Chuyện khác' : 'Xem kết quả'}</button>`}`;
+        root.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const k = b.dataset.v === '1'; if (k === x.a) { c++; end({ best: c }); } ve(k); });
         const t = el(root, '#tiep'); if (t) t.onclick = () => { i++; ve(); };
       };
       moi();
@@ -119,34 +119,6 @@ Object.assign(GAMES, {
       moi();
     },
   },
-  sutxa: {
-    n: 'Đá phạt qua hàng rào', d: 'Chỉnh góc, chỉnh lực, cho banh vòng qua đầu hàng rào',
-    run(root, w, end) {
-      const G = 9.81, CAO = 2.44, RAO = 9.15, NG = 1.9; let D, a = 30, v = 18, ban = 0, luot = 0, raf = 0, vet = '';
-      const X = x => 14 + x * 11, Y = y => 176 - y * 17, bay = (x, A = a * Math.PI / 180) => x * Math.tan(A) - G * x * x / (2 * v * v * Math.cos(A) ** 2);
-      const moi = () => { D = R(16, 27); vet = ''; ve('Kéo hai thanh rồi sút thử một trái.'); };
-      const ve = msg => {
-        root.innerHTML = `<p>Cách khung thành ${D} mét</p>${svg('0 0 340 196', `<rect width="340" height="176" fill="#cfeaf8"/><rect y="176" width="340" height="20" fill="#4bb35f"/><path d="${vet}" fill="none" stroke="#16181f" stroke-width="2" stroke-dasharray="3 5" opacity=".55"/>${[0, 7, 14].map((d, i) => `<g transform="translate(${X(RAO) - 7 + d} ${Y(NG)})"><rect y="8" width="6" height="${NG * 17 - 8}" rx="3" fill="${['#e0242f', '#ff6a13', '#e0242f'][i]}"/><circle cx="3" cy="5" r="4" fill="#7a4a2c"/></g>`).join('')}<path d="M${X(D)} 176V${Y(CAO)}h16V176" fill="none" stroke="#fff" stroke-width="4"/><path d="M${X(D) + 4} ${Y(CAO) + 6}h10M${X(D) + 4} ${Y(CAO) + 16}h10M${X(D) + 4} ${Y(CAO) + 26}h10" stroke="#fff"/><g transform="rotate(${-a} ${X(0)} ${Y(0) - 4})"><path d="M${X(0) + 8} ${Y(0) - 4}h${8 + v}" stroke="#1b4fd8" stroke-width="3.500" stroke-linecap="round"/></g><circle id="bong" cx="${X(0)}" cy="${Y(0) - 4}" r="5" fill="#fff" stroke="#16181f" stroke-width="2"/>`, 'san', 'Sân cỏ nhìn ngang')}
-        <p class="res" aria-live="polite">${msg}</p><label for="ga">Góc sút: <b>${a}°</b></label><input id="ga" type="range" min="8" max="65" value="${a}"><label for="lu">Lực sút: <b>${v}</b></label><input id="lu" type="range" min="10" max="30" value="${v}"><div class="row"><button class="btn" id="sut">Sút!</button><button class="btn alt" id="cho">Đổi chỗ đá</button></div><p class="muted">Ghi ${ban} bàn sau ${luot} cú sút</p>`;
-        for (const [id, f] of [['ga', x => a = x], ['lu', x => v = x]]) { const o = el(root, '#' + id); o.oninput = () => { f(+o.value); const s = o.previousElementSibling.querySelector('b'); s.textContent = id === 'ga' ? a + '°' : v; const g = el(root, '.san g[transform^=rotate]'); g.setAttribute('transform', `rotate(${-a} ${X(0)} ${Y(0) - 4})`); g.firstChild.setAttribute('d', `M${X(0) + 8} ${Y(0) - 4}h${8 + v}`); }; }
-        el(root, '#cho').onclick = moi; el(root, '#sut').onclick = sut;
-      };
-      const sut = () => {
-        root.querySelectorAll('button,input').forEach(b => b.disabled = true); luot++; vet = '';
-        const b = el(root, '#bong'), t0 = performance.now(), nhanh = matchMedia('(prefers-reduced-motion:reduce)').matches ? 9 : 1.5; let kq = '';
-        const step = () => {
-          const x = Math.min(D, (performance.now() - t0) / 1000 * v * Math.cos(a * Math.PI / 180) * nhanh), y = bay(x);
-          const cham = x >= RAO && bay(RAO) < NG && bay(RAO) > 0; const xe = cham ? RAO : x, ye = Math.max(0, bay(xe));
-          vet = `M${X(0)} ${Y(0) - 4}` + [...Array(24)].map((_, i) => { const q = xe * (i + 1) / 24; return `L${X(q).toFixed(1)} ${(Y(Math.max(0, bay(q))) - 4).toFixed(1)}`; }).join(''); b.setAttribute('cx', X(xe)); b.setAttribute('cy', Y(ye) - 4);
-          if (cham) kq = `Trúng hàng rào rồi! Qua đó banh mới cao ${vn(Math.round(bay(RAO) * 10) / 10)} mét, hàng rào cao 1,9 mét.`;
-          else if (y <= 0 && x > 0.5) kq = 'Banh rớt xuống cỏ trước khi tới. Thêm lực hoặc nâng góc chút xíu.';
-          else if (x >= D) { if (y < CAO) { ban++; end({ best: ban }); kq = y > 1.9 ? 'VÀO! Sát xà ngang luôn!' : 'VÀO! Đẹp quá trời!'; } else kq = `Vọt xà ${vn(Math.round((y - CAO) * 10) / 10)} mét. Hạ góc hoặc bớt lực thử coi.`; }
-          if (kq) return ve(kq); raf = requestAnimationFrame(step);
-        }; step();
-      };
-      moi(); return () => cancelAnimationFrame(raf);
-    },
-  },
   chu: {
     n: 'Giữ bong bóng', d: 'Đoán chữ tiếng Anh trước khi squishy hết bong bóng',
     run(root, w, end) {
@@ -199,10 +171,15 @@ Object.assign(GAMES, {
 });
 
 // Kỷ lục của từng người trong nhà
-const THAP = ['rubik', 'the'], DONVI = { rubik: 'giây', the: 'lượt lật', robot: 'màn', xao: 'câu trúng', tiem: 'khách vui', mau: 'màu', sutxa: 'bàn', chu: 'chữ liền', tinh: 'tình huống' };
+const THAP = ['the'], DONVI = { the: 'lượt lật', battuong: 'bàn', khoi: 'khối', truot: 'màn', xao: 'câu trúng', tiem: 'khách vui', mau: 'màu', chu: 'chữ liền' };
 const kyLuc = (w, g) => EV.reduce((b, e) => e.kid === w && e.t === 'game' && e.d.g === g && e.d.best != null ? (b == null ? e.d.best : THAP.includes(g) ? Math.min(b, e.d.best) : Math.max(b, e.d.best)) : b, null);
-const nhatNha = g => NHA.map(w => [w, kyLuc(w, g)]).filter(x => x[1] != null).sort((a, b) => THAP.includes(g) ? a[1] - b[1] : b[1] - a[1])[0];
-// Thứ tự gợi ý theo người. Trò ở nhóm nghỉ mở hoài, không tính giờ.
-const THU = { k: ['sutxa', 'xao', 'robot', 'rubik', 'chu', 'mau', 'tiem', 'tinh', 'the'], p: ['mau', 'tiem', 'the', 'xao', 'chu', 'tinh', 'sutxa', 'robot', 'rubik'], b: ['sutxa', 'xao', 'rubik', 'robot', 'tiem', 'mau', 'chu', 'tinh', 'the'], m: ['tiem', 'mau', 'xao', 'the', 'chu', 'tinh', 'sutxa', 'robot', 'rubik'] };
-const oTro = (g, mo = true) => { const G = GAMES[g], n = nhatNha(g); return `<button data-game="${g}" class="gm ${g}" ${mo ? '' : 'disabled'}><b>${G.n}</b><span>${G.d}</span>${n ? `<em>Nhất nhà: ${h(nameOf(n[0]))}, ${vn(n[1])} ${DONVI[g] || ''}</em>` : ''}</button>`; };
-const phongTro = (w, mo = true) => `<div class="games">${THU[w].map(g => oTro(g, mo)).join('')}</div><h2>Nghỉ một chút</h2><div class="games">${oTro('mua')}${oTro('tho')}</div>`;
+const xepNha = (g, them) => NHA.map(w => { const k = kyLuc(w, g), t = them?.[0] === w ? them[1] : null; return [w, k == null ? t : t == null ? k : THAP.includes(g) ? Math.min(k, t) : Math.max(k, t)]; }).filter(x => x[1] != null).sort((a, b) => THAP.includes(g) ? a[1] - b[1] : b[1] - a[1]);
+const nhatNha = g => xepNha(g)[0];
+// Bằng điểm thì cùng đứng nhất
+const dauBang = L => L.filter(x => x[1] === L[0][1]).map(x => h(nameOf(x[0]))).join(', ');
+// Bảng nhỏ dưới mỗi trò, tính luôn ván đang chơi
+const bangNha = (g, w, best) => { if (!DONVI[g]) return ''; const L = xepNha(g, best == null ? null : [w, best]); return L.length ? `<div class="nhat"><b>Nhất nhà: ${dauBang(L)}</b>${L.map(x => `<span>${h(nameOf(x[0]))}: ${vn(x[1])} ${DONVI[g]}</span>`).join('')}</div>` : '<p class="muted nhat">Chưa ai có điểm trò này, mình mở hàng đi!</p>'; };
+// Mỗi người một thứ tự: GU trò đầu là hợp gu, phần còn lại cả nhà cùng đua. Trò ở nhóm nghỉ mở hoài, không tính giờ.
+const GU = 4, THU = { k: ['battuong', 'khoi', 'truot', 'xao', 'chu', 'mau', 'tiem', 'tinh', 'the'], p: ['mau', 'tiem', 'the', 'xao', 'tinh', 'chu', 'truot', 'khoi', 'battuong'], b: ['battuong', 'truot', 'xao', 'khoi', 'tiem', 'chu', 'mau', 'tinh', 'the'], m: ['tiem', 'xao', 'the', 'chu', 'mau', 'tinh', 'truot', 'khoi', 'battuong'] };
+const oTro = (g, mo = true) => { const G = GAMES[g], L = DONVI[g] ? xepNha(g) : []; return `<button data-game="${g}" class="gm ${g}" ${mo ? '' : 'disabled'}><b>${G.n}</b><span>${G.d}</span>${L.length ? `<em>Nhất nhà: ${dauBang(L)}, ${vn(L[0][1])} ${DONVI[g]}</em>` : ''}</button>`; };
+const phongTro = (w, mo = true) => `<h3 class="gu">Hợp gu ${h(nameOf(w))}</h3><div class="games">${THU[w].slice(0, GU).map(g => oTro(g, mo)).join('')}</div><h2>Cả nhà cùng đua</h2><div class="games">${THU[w].slice(GU).map(g => oTro(g, mo)).join('')}</div><h2>Nghỉ một chút</h2><div class="games">${oTro('mua')}${oTro('tho')}</div>`;

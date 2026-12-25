@@ -15,7 +15,7 @@ const NHOM = {
     lam: ['Giao con giữ sổ tiền tiết kiệm hoặc danh sách đi chợ của nhà.', 'Để con tự sắp tủ, tự đặt nhãn theo cách của con.', 'Chỉ con làm một bảng tính nhỏ, ví dụ tiền điện từng tháng.', 'Cho con làm người giữ lịch, nhắc cả nhà các dịp sắp tới.'] },
 };
 // Dấu hiệu từ trò chơi và chuyện con chọn nghe
-const TRO_NHOM = { rubik: { R: 1, I: 1 }, robot: { I: 2, R: 1 }, tiem: { C: 2, E: 1 }, mau: { A: 2 }, sutxa: { R: 2, I: 1 }, xao: { I: 2 }, chu: { C: 1 }, the: { C: 1 }, tinh: { S: 2 } };
+const TRO_NHOM = { battuong: { R: 1, I: 2 }, khoi: { I: 2, R: 1 }, truot: { I: 2 }, tiem: { C: 2, E: 1 }, mau: { A: 2 }, xao: { I: 2 }, chu: { C: 1 }, the: { C: 1 }, tinh: { S: 2 } };
 const LOAI_NHOM = { congnghe: { I: 1, R: 1 }, khoahoc: { I: 2 }, thiennhien: { I: 1 }, thethao: { R: 1 }, nghethuat: { A: 2 }, cuocsong: { S: 1 }, thegioi: { S: 1 }, vietnam: { S: 1 }, que: { S: 1 } };
 const MON_NHOM = { toan: { I: 1, C: 1 }, khtn: { I: 2 }, van: { A: 1, S: 1 }, anh: { S: 1 }, sudia: { I: 1, S: 1 }, gdcd: { S: 1 }, tin: { I: 1, C: 1 }, cn: { R: 2 } };
 // Điều con tự chọn. Số cuối là lớp nhỏ nhất thì mới hiện, để danh sách lớn lên cùng con.

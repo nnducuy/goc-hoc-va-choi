@@ -3,51 +3,6 @@ const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 const fmt = s => h(s).replace(/\{(\w+)\/(\w+)\}/g, '<span class="fr"><i>$1</i><i>$2</i></span>').replace(/\^(-?\w+)/g, '<sup>$1</sup>');
 const el = (root, q) => root.querySelector(q);
 const GAMES = {
-  rubik: {
-    n: 'Bấm giờ rubik', d: 'Xáo, bấm giờ, coi hôm nay tay nhanh cỡ nào',
-    run(root, kid, end) {
-      let t0 = 0, raf = 0, times = [];
-      const scr = () => { const f = 'RLUDFB', o = []; while (o.length < 20) { const m = pick([...f]), l = o.at(-1)?.[0], l2 = o.at(-2)?.[0]; if (m === l || (m === l2 && 'RL UD FB'.split(' ').some(p => p.includes(m) && p.includes(l)))) continue; o.push(m + pick(['', "'", '2'])); } return o.join(' '); };
-      root.innerHTML = `<p class="big scram"></p><button class="timer" id="rk"><b>0,00</b><span>Chạm để bắt đầu, chạm lại khi giải xong</span></button><p class="res" aria-live="polite"></p><p class="muted">Đọc: R phải, L trái, U trên, D dưới, F trước, B sau. Dấu ' là xoay ngược, số 2 là xoay hai lần.</p>`;
-      const sh = x => x.toFixed(2).replace('.', ','), b = el(root, '#rk'), out = el(root, '#rk b'), s = el(root, '.scram');
-      s.textContent = scr();
-      const tick = () => { out.textContent = sh((performance.now() - t0) / 1000); raf = requestAnimationFrame(tick); };
-      b.onclick = () => {
-        if (!t0) { t0 = performance.now(); b.classList.add('on'); tick(); return; }
-        const v = +((performance.now() - t0) / 1000).toFixed(2); cancelAnimationFrame(raf); t0 = 0; b.classList.remove('on');
-        if (v < 3) { out.textContent = '0,00'; el(root, '.res').textContent = 'Nhanh quá, chắc là chạm nhầm. Lượt này không tính.'; return; }
-        times.push(v); out.textContent = sh(v); s.textContent = scr();
-        const best = Math.min(kyLuc(kid, 'rubik') ?? 1e9, ...times), last5 = times.slice(-5), avg = last5.reduce((a, x) => a + x, 0) / last5.length;
-        el(root, '.res').textContent = `Lượt này ${sh(v)} giây. Trung bình ${last5.length} lượt gần nhất ${sh(avg)}. Kỷ lục ${sh(best)} giây.`;
-        end({ best: v, low: true });
-      };
-      return () => cancelAnimationFrame(raf);
-    },
-  },
-  robot: {
-    n: 'Cứu pin robot', d: 'Robot sắp hết pin, chỉ đường cho nó tới cục sạc',
-    run(root, kid, end) {
-      let lv = 1, G, cmd = [], to = 0; const N = 5, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-      const solve = g => { const Q = [[g.x, g.y, g.r, 0]], seen = new Set([[g.x, g.y, g.r].join()]); while (Q.length) { const [x, y, r, n] = Q.shift(); if (x === g.tx && y === g.ty) return n; for (const [a, b, c] of [[x + DX[r], y + DY[r], r], [x, y, (r + 1) % 4], [x, y, (r + 3) % 4]]) { if (a < 0 || b < 0 || a >= N || b >= N || g.w.has(a + ',' + b)) continue; const k = [a, b, c].join(); if (!seen.has(k)) { seen.add(k); Q.push([a, b, c, n + 1]); } } } return 0; };
-      const make = () => { for (;;) { const g = { x: R(0, 4), y: R(0, 4), r: R(0, 3), tx: R(0, 4), ty: R(0, 4), w: new Set() }; for (let i = 0; i < Math.min(8, 2 + lv); i++) g.w.add(R(0, 4) + ',' + R(0, 4)); g.w.delete(g.x + ',' + g.y); g.w.delete(g.tx + ',' + g.ty); const n = solve(g); if (n >= Math.min(9, 2 + lv) && n < 14) { g.best = n; return g; } } };
-      const draw = (p = G, msg = '') => {
-        root.innerHTML = `<p>Màn ${lv}. Đường ngắn nhất cần ${G.best} lệnh.</p><div class="board">${[...Array(25)].map((_, i) => { const x = i % 5, y = i / 5 | 0; return `<i class="${G.w.has(x + ',' + y) ? 'wall' : ''}">${x === p.x && y === p.y ? `<b style="transform:rotate(${p.r * 90}deg)">${svg('0 0 40 40', '<rect x="6" y="10" width="28" height="24" rx="6" fill="#ff6a13"/><path d="M20 1l9 10H11z" fill="#23262f"/><circle cx="14" cy="20" r="3" fill="#fff"/><circle cx="26" cy="20" r="3" fill="#fff"/>')}</b>` : x === G.tx && y === G.ty ? svg('0 0 40 40', '<rect x="11" y="8" width="18" height="28" rx="3" fill="#12a150"/><rect x="16" y="3" width="8" height="6" fill="#23262f"/><path d="M21 13l-6 10h5l-1 8 7-11h-5z" fill="#ffd21f"/>') : ''}</i>`; }).join('')}</div>
-        <p class="cmds">${cmd.map(c => `<span>${{ F: 'Tiến', L: 'Trái', R: 'Phải' }[c]}</span>`).join('') || 'Chưa có lệnh nào'}</p><p class="res" aria-live="polite">${msg}</p>
-        <div class="row"><button class="btn alt" data-c="F">Tiến</button><button class="btn alt" data-c="L">Quay trái</button><button class="btn alt" data-c="R">Quay phải</button><button class="btn alt" data-c="X">Xóa lệnh cuối</button><button class="btn" data-c="GO">Chạy</button></div>`;
-        root.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = b.dataset.c; if (c === 'GO') return go(); if (c === 'X') cmd.pop(); else if (cmd.length < 20) cmd.push(c); draw(); });
-      };
-      const go = () => {
-        const p = { ...G }; let i = 0;
-        const step = () => {
-          if (p.x === G.tx && p.y === G.ty) { const perfect = cmd.length <= G.best; end({ best: lv }); lv++; const m = perfect ? 'Đường ngắn nhất! ' : `Tới rồi, dùng ${cmd.length} lệnh. `; cmd = []; G = make(); return draw(G, m + `Đây là màn ${lv}.`); }
-          if (i >= cmd.length) return draw(G, 'Robot chưa tới cục pin. Thêm hoặc sửa lệnh rồi chạy lại.');
-          const c = cmd[i++]; if (c === 'L') p.r = (p.r + 3) % 4; else if (c === 'R') p.r = (p.r + 1) % 4; else { const x = p.x + DX[p.r], y = p.y + DY[p.r]; if (x < 0 || y < 0 || x >= N || y >= N || G.w.has(x + ',' + y)) return draw(G, `Lệnh thứ ${i} làm robot đụng tường.`); p.x = x; p.y = y; }
-          draw(p); root.querySelectorAll('button').forEach(b => b.disabled = true); to = setTimeout(step, 320);
-        }; step();
-      };
-      G = make(); draw(); return () => clearTimeout(to);
-    },
-  },
   the: {
     n: 'Lật thẻ squishy', d: 'Lật tìm hai thẻ là một cặp, một bên tiếng Anh một bên tiếng Việt',
     run(root, kid, end) {

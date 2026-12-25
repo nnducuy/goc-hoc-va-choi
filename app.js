@@ -120,7 +120,7 @@ V.home = () => {
 };
 function lamGi(m) {
   if (m === 'cuoi') return moTro('xao');
-  if (m === 'choi') return moTro(pick(THU[kid].filter(g => g !== 'xao').slice(0, 5)));
+  if (m === 'choi') return moTro(pick(THU[kid].slice(0, GU).filter(g => g !== 'xao')));
   if (m === 'yen') return go('game', pick(['mua', 'tho']));
   if (m === 'duoi') return go('move', pick(MOVES));
   if (m === 'ranh') { sub = 'dau'; DU = null; return go('nha'); }
@@ -192,13 +192,17 @@ V.diary = () => `<div class="lesson"><button class="x" data-go="home">Thoát</bu
 
 const gameLeft = () => kid ? Math.max(0, state(kid).set.choiMin * 60 - today().game) : Infinity;
 V.play = () => { const mo = gameLeft() > 0; return shell(`<h1>Phòng chơi</h1>${mo ? '' : '<p class="note">Hôm nay mắt nhìn màn hình đủ rồi. Mai chơi tiếp, giờ nằm nghe mưa hoặc rủ ai đó ra sân nha.</p>'}${phongTro(kid, mo)}<p class="cuoi"><button class="x" data-go="more">Tủ sách và góc ôn thi, khi nào cần thì vào</button></p>`, 'play'); };
-V.game = () => `<div class="play"><header><button class="x" data-a="nghi">Nghỉ chơi</button><b>${GAMES[arg].n}</b><span></span></header><div id="stage"></div></div>`;
+V.game = () => `<div class="play"><header><button class="x" data-a="nghi">Nghỉ chơi</button><b>${GAMES[arg].n}</b><span></span></header><div id="stage"></div><div id="kl"></div></div>`;
 after.game = () => {
-  const G = GAMES[arg], g = arg, t0 = Date.now(), left = gameLeft(), w = kid || adult; let saved = false, best = null; const thap = THAP.includes(g);
-  const stop = G.run(document.getElementById('stage'), w, r => { best = best == null ? r.best : thap ? Math.min(best, r.best) : Math.max(best, r.best); });
+  const G = GAMES[arg], g = arg, left = gameLeft(), w = kid || adult, bang = () => { document.getElementById('kl').innerHTML = bangNha(g, w, best); }; let t0 = Date.now(), nghi = 0; let saved = false, best = null; const thap = THAP.includes(g);
+  const stop = G.run(document.getElementById('stage'), w, r => { best = best == null ? r.best : thap ? Math.min(best, r.best) : Math.max(best, r.best); bang(); });
   const iv = G.free || left === Infinity ? 0 : setInterval(() => { if ((Date.now() - t0) / 1000 >= left) { go('play'); toast('Cho mắt nghỉ chút nha, mai chơi tiếp!'); } }, 1000);
+  bang();
+  // Tắt màn hình hay đóng app giữa ván thì điểm vẫn được giữ, thời gian nghỉ không tính là chơi
+  const an = () => { if (document.visibilityState === 'hidden') { nghi = Date.now(); if (best != null) { emit(w, 'game', { g, sec: 0, s: 0, best, low: thap }); } } else if (nghi) { t0 += Date.now() - nghi; nghi = 0; } };
+  document.addEventListener('visibilitychange', an);
   clean = () => {
-    stop?.(); clearInterval(iv); if (saved) return; saved = true;
+    document.removeEventListener('visibilitychange', an); stop?.(); clearInterval(iv); if (saved) return; saved = true;
     const giay = Math.round((Date.now() - t0) / 1000), cu = nhatNha(g), K = kid, truoc = K && state(K); if (best == null && giay < 20) return;
     emit(w, 'game', { g, sec: G.free ? 0 : Math.min(left, giay), s: giay, best, low: thap });
     if (best != null && cu && (thap ? best < cu[1] : best > cu[1])) emit(w, 'feat', { n: `lên nhất nhà trò ${G.n.replace(/[?!]$/, '')}: ${vn(best)} ${DONVI[g] || ''}` });
@@ -268,7 +272,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, val = id => document.getElementById(id)?.value || '';
   if (ketClick(d, b) || nhaClick(d, b) || onClick(d, b) || lonClick(d)) return;
   if (d.kid) { parentOk = false; unlocked = null; if (!anyPin()) return toast('Ba hoặc mẹ vào tạo mã trước, rồi con tạo mã của con nha'); kid = d.kid; adult = null; return go('home'); }
-  if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = TR = null; DU = null; kid = null; return go('parent'); }
+  if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = TR = BA = null; DU = null; kid = null; return go('parent'); }
   if (d.n) return lockKey(d.n);
   if (d.go) { C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
   if (d.muon) return lamGi(d.muon);
@@ -279,7 +283,7 @@ document.addEventListener('click', async e => {
   if (d.mood) { arg = { m: +d.mood, t: val('dn') }; return render(); }
   if (d.game) return GAMES[d.game].free ? go('game', d.game) : moTro(d.game);
   if (d.rw) { const r = state(kid).set.rewards[+d.rw]; if (state(kid).stars < r.c) return; if (b.dataset.sure) { emit(kid, 'redeem', { rid: uid(), n: r.n, c: +r.c }); toast('Đã báo ba mẹ chuẩn bị quà rồi nha!'); return render(); } b.dataset.sure = 1; b.querySelector('span').textContent = 'Chạm lần nữa để chắc chắn'; return; }
-  if (d.tab) { tab = d.tab; C = F5 = TR = DU = U = QZ = null; hush(); return render(); }
+  if (d.tab) { tab = d.tab; C = F5 = TR = BA = DU = U = QZ = null; hush(); return render(); }
   if (d.pk) { pk = d.pk; return render(); }
   if (d.wk) { wk = Math.max(0, wk + +d.wk); return render(); }
   if (view === 'parent' && parentOk) {
