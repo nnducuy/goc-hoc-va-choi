@@ -34,6 +34,8 @@ function stream() {
       else if (e.t === 'vote') { const o = phieu[d.m] ??= {}; if (o[d.w] == null) o[d.w] = +d.i; }
       else if (e.t === 'duel') sys(e, d.a, `${N(d.a)} thách đấu ${N(d.b)}: ${tenTran(d)}`);
       else if (e.t === 'dend') { if (lan1('d' + d.id)) sys(e, d.win || d.a, d.win ? `${N(d.win)} thắng ${N(d.win === d.a ? d.b : d.a)}, ${tenTran(d)}` : `${N(d.a)} và ${N(d.b)} hòa nhau, ${tenTran(d)}`, 1); }
+      else if (e.t === 'skmoi') { if (lan1('s' + (d.ids || []).join())) sys(e, null, `Có ${(d.ids || []).length} chỗ đi chơi mới, xem ở mục Đi chơi`); }
+      else if (e.t === 'chot') { if (d.v) sys(e, d.w, `${N(d.w)} chốt cả nhà cùng đi: ${d.t}`, 1); }
       else if (e.t === 'goal') { if (lan1('g' + d.w)) sys(e, null, 'Cả nhà đạt mục tiêu chung của tuần!', 1); }
       else if (e.t === 'fam') for (const x of ['b', 'm']) if (d.v?.['pin_' + x]) sys(e, x, `${N(x)} vừa đặt mã riêng`);
     } else if (e.t === 'medal') { if (lan1(e.kid + d.m)) sys(e, e.kid, `${N(e.kid)} đạt huy chương ${d.n}`, 1); }
@@ -229,10 +231,32 @@ function ganHtml() {
   <h2>Thông báo trên máy này</h2>${pushHtml()}`;
 }
 
+// ----- Cuối tuần đi đâu: sự kiện lấy từ báo và cổng thông tin chính thức, cập nhật hằng tuần trong moi.json -----
+const suKien = () => NEWS.su.filter(x => x.to >= ymd()).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+const ngayDi = x => x.from === x.to ? `${dayVN(x.from)}, ${dm(x.from)}` : `${dm(x.from)} đến ${dm(x.to)}`;
+function muonDi() { const o = {}; for (const e of sortEV()) if (e.kid === '*' && (e.t === 'di' || e.t === 'chot')) { const x = o[e.d.ev] ??= { ai: {}, chot: null }; if (e.t === 'di') x.ai[e.d.w] = !!e.d.v; else x.chot = e.d.v ? e.d : null; } return o; }
+const sapDi = () => { const M = muonDi(); return Object.values(M).map(x => x.chot).filter(c => c && c.to >= ymd()).sort((a, b) => a.from < b.from ? -1 : 1); };
+// Có đợt sự kiện mới thì máy đầu tiên thấy sẽ báo cho cả nhà, mỗi đợt một lần
+function baoSuKien() {
+  if (!me() || (adult ? !parentOk : unlocked !== kid) || !NET().code) return;
+  const biet = new Set(EV.filter(e => e.t === 'skmoi').flatMap(e => e.d.ids || [])), moi = suKien().filter(x => !biet.has(x.id)); if (!moi.length) return;
+  sync().then(() => { const b2 = new Set(EV.filter(e => e.t === 'skmoi').flatMap(e => e.d.ids || [])), L = moi.filter(x => !b2.has(x.id)); if (!L.length) return; emit('*', 'skmoi', { w: me(), ids: L.map(x => x.id), x: L[0].t }), sync(); });
+}
+function suHtml(x, M) {
+  const w = me(), m = M[x.id] || { ai: {} }, ai = NHA.filter(k => m.ai[k]), c = m.chot;
+  return `<article class="su ${c ? 'chot' : ''}"><p class="khi"><b>${ngayDi(x)}</b>${h(x.city)}</p><div><h3>${h(x.t)}</h3><p>${h(x.s)}</p><dl><dt>Ở đâu</dt><dd>${h(x.place)}</dd><dt>Mấy giờ</dt><dd>${h(x.time || 'Nguồn chưa ghi giờ, xem lại trước khi đi')}</dd><dt>Chi phí</dt><dd>${h(x.cost || 'Nguồn chưa ghi giá vé')}</dd><dt>Con học được gì</dt><dd>${h(x.learn)}</dd>${x.note && adult ? `<dt>Lưu ý cho ba mẹ</dt><dd>${h(x.note)}</dd>` : ''}</dl>${ai.length ? `<p><b>Muốn đi:</b> ${ai.map(k => h(nameOf(k))).join(', ')}</p>` : ''}${c ? '<p><b>Nhà mình chốt đi rồi!</b></p>' : ''}<p class="row"><button class="btn ${m.ai[w] ? '' : 'alt'}" aria-pressed="${!!m.ai[w]}" data-di="${h(x.id)}">${m.ai[w] ? 'Đã chọn muốn đi' : nho(w) ? 'Con muốn đi' : 'Muốn đi'}</button>${adult ? `<button class="btn alt" data-chot="${h(x.id)}">${c ? 'Bỏ chốt' : 'Chốt đi'}</button>` : ''}</p><p class="srcs">Nguồn: ${(x.src || []).filter(s => /^https:\/\//.test(s[1])).map(s => `<a href="${h(s[1])}" target="_blank" rel="noopener noreferrer">${h(s[0])}</a>`).join(', ')}</p></div></article>`;
+}
+let noi1 = '';
+function diHtml() {
+  const all = suKien(), M = muonDi(), C1 = [...new Set(all.map(x => x.city))]; if (!C1.includes(noi1)) noi1 = '';
+  const L = all.filter(x => !noi1 || x.city === noi1), cn = addDays(monday(ymd()), 6), A = L.filter(x => x.from <= cn), B = L.filter(x => x.from > cn);
+  return `<h2 class="dau">Cuối tuần đi đâu</h2><p>Chọn chỗ muốn đi, ba mẹ xem rồi chốt.${isDate(NEWS.updated) ? ` Cập nhật ngày ${dm(NEWS.updated)}.` : ''}</p>${C1.length > 1 ? `<div class="chips">${['', ...C1].map(c => `<button class="chip ${noi1 === c ? 'on' : ''}" aria-pressed="${noi1 === c}" data-noi="${h(c)}">${h(c || 'Tất cả')}</button>`).join('')}</div>` : ''}${A.length ? `<h2>Từ nay tới Chủ nhật</h2>${A.map(x => suHtml(x, M)).join('')}` : ''}${B.length ? `<h2>Sắp tới</h2>${B.map(x => suHtml(x, M)).join('')}` : ''}${L.length ? '' : '<p class="empty">Chưa có sự kiện nào sắp tới. Danh sách được tìm mới mỗi tuần.</p>'}`;
+}
+
 // ----- Khung chung -----
 function nhaHtml() {
   if (DU) return duelHtml(); const c = choMinh().length;
-  return `<div class="tabs small ba">${[['chat', 'Trò chuyện'], ['dau', `Thách đấu${c ? ` (${c})` : ''}`], ['gan', 'Gắn kết']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${sub === k}">${n}</button>`).join('')}</div>${sub === 'chat' ? chatHtml() : sub === 'dau' ? dauHtml() : ganHtml()}`;
+  return `<div class="tabs small ba">${[['chat', 'Trò chuyện'], ['dau', `Thách đấu${c ? ` (${c})` : ''}`], ['gan', 'Gắn kết'], ['di', 'Đi chơi']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${sub === k}">${n}</button>`).join('')}</div>${sub === 'chat' ? chatHtml() : sub === 'dau' ? dauHtml() : sub === 'di' ? diHtml() : ganHtml()}`;
 }
 V.nha = () => shell(nhaHtml(), 'nha');
 P.nha = nhaHtml;
@@ -249,7 +273,9 @@ function lamMoi() {
 }
 const huyHieu = () => { const n = chuaDoc() + choMinh().length; return n ? `<em class="bd" aria-label="${n} tin mới">${n > 99 ? '99+' : n}</em>` : ''; };
 function nhaTiles() {
-  const w = me(), A = choMinh(), o = [];
+  const w = me(), A = choMinh(), o = [], di = sapDi()[0], cn = addDays(monday(ymd()), 6), sk = suKien().filter(x => x.from <= addDays(cn, 7));
+  if (di) { const n = Math.round((dateOf(di.from) - dateOf(ymd())) / 864e5); o.push(`<button class="tile warn" data-dan="di"><b>${n > 0 ? `Còn ${n} ngày: ` : ''}${h(di.t)}</b><span>Cả nhà cùng đi</span></button>`); }
+  else if (sk.length) o.push(`<button class="tile" data-dan="di"><b>${sk.length} chỗ đi chơi sắp tới</b><span>${h(sk[0].t)}${sk.length > 1 ? ', và nhiều chỗ khác' : ''}</span></button>`);
   if (A[0]) o.push(`<button class="tile warn" data-tran="${A[0].id}"><b>${h(nameOf(A[0].a === w ? A[0].b : A[0].a))} đang chờ ${xung(w)} chơi</b><span>${tenTran(A[0])}${A.length > 1 ? `, còn ${A.length - 1} trận nữa` : ''}</span></button>`);
   if (!traLoi(ymd())[w]) o.push(`<button class="tile" data-dan="gan"><b>${h(cauHoi(ymd()))}</b><span>Câu hỏi hôm nay của cả nhà</span></button>`);
   return o.length ? `<section class="duo world">${o.join('')}</section>` : '';
@@ -300,6 +326,8 @@ function baoGi(e) {
     if (e.t === 'dmove') { const x = trans()[d.id]; if (!x || x.done || x.at - x.truoc < 9e4) return null; return { to: [x.turn], t: `Tới lượt ${N(x.turn)}`, b: `${N(d.w)} vừa đi cờ caro.`, go: 'dau', tag: 'd' + d.id }; }
     if (e.t === 'dend') return { to: [d.a, d.b].filter(x => x !== d.w), t, b: d.win ? `${N(d.win)} thắng trận ${tenTran(d)}.` : `Trận ${tenTran(d)} hòa.`, go: 'dau', tag: 'd' + d.id };
     if (e.t === 'dans') { const x = trans()[d.id]; return x && !x.done ? { to: [d.w === x.a ? x.b : x.a], t: `Tới lượt ${N(d.w === x.a ? x.b : x.a)}`, b: `${N(d.w)} đã xong phần đấu trí.`, go: 'dau', tag: 'd' + d.id } : null; }
+    if (e.t === 'skmoi') return { to: NHA, t: 'Cuối tuần đi đâu?', b: `${d.x}${d.ids.length > 1 ? ` và ${d.ids.length - 1} chỗ khác` : ''}`, go: 'di' };
+    if (e.t === 'chot') return d.v ? { to: tru(d.w), t: 'Cả nhà sắp đi chơi!', b: d.t, go: 'di' } : null;
     if (e.t === 'goal') return { to: NHA, t, b: 'Cả nhà đạt mục tiêu chung của tuần!', go: 'gan' };
     if (e.t === 'fam') for (const x of lon) if (d.v?.['pin_' + x]) return { to: lon.filter(y => y !== x), t, b: `${N(x)} vừa đặt mã riêng.`, go: 'chat' };
     return null;
@@ -356,8 +384,9 @@ async function thuBao() {
 }
 // Mở đúng chỗ khi chạm vào thông báo, sau khi đã nhập mã
 function vao() {
+  baoSuKien();
   const g = want; want = null; if (!g) return adult ? render() : go('home');
-  if (['chat', 'dau', 'gan'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
+  if (['chat', 'dau', 'gan', 'di'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
   if (adult) { if (P[g]) tab = g; return go('parent'); } return go(g === 'quest' ? 'quest' : 'home');
 }
 want = /^\w{2,8}$/.exec(new URLSearchParams(location.search).get('di') || '')?.[0] || null; if (want) history.replaceState(null, '', location.pathname);
@@ -374,7 +403,7 @@ addEventListener('kkpp-data', e => {
   const bd = document.querySelector('.bdg'); if (bd) bd.innerHTML = huyHieu();
   // Đang học thì không làm con phân tâm, chỉ hiện số ở mục Cả nhà
   if (inNha() || !me() || (adult ? !parentOk : unlocked !== kid) || ['quiz', 'teach', 'card', 'fam', 'skill', 'game', 'lock', 'body', 'diary', 'who', 'join'].includes(view)) return;
-  const n = L.filter(x => Date.now() - x.ts < 6e5).map(baoGi).filter(x => x?.to.includes(me())).pop(); if (n) toast(`${n.t}: ${String(n.b).slice(0, 90)}`);
+  const n = L.filter(x => Date.now() - x.ts < 6e5).map(baoGi).filter(x => x?.to.includes(me())).pop(); if (n) toast(`${n.t}${/[?!]$/.test(n.t) ? '' : ':'} ${String(n.b).slice(0, 90)}`);
 });
 addEventListener('kkpp-up', () => { if (inNha() && sub === 'chat' && !DU) veStream(); });
 
@@ -393,6 +422,9 @@ function ketClick(d, b) {
   if (d.cdel) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Chạm lần nữa để xóa'; return true; } emit('*', 'cdel', { w: me(), m: d.cdel }); CH.open = null; veStream(); nhanh(); return true; }
   if (d.clip) { xemClip(d.clip, +d.n, d.ty); return true; }
   if (d.zoom) { const z = document.createElement('dialog'); z.className = 'zoom'; z.innerHTML = `<button class="btn">Đóng</button><img alt="Ảnh phóng lớn">`; z.querySelector('img').src = PU[d.zoom] || ''; z.addEventListener('click', () => z.close()); z.addEventListener('close', () => z.remove()); document.body.append(z); z.showModal(); return true; }
+  if (d.noi != null) { noi1 = d.noi; giuCho(); return true; }
+  if (d.di) { emit('*', 'di', { w: me(), ev: d.di, v: muonDi()[d.di]?.ai[me()] ? 0 : 1 }); giuCho(); nhanh(); return true; }
+  if (d.chot && adult) { const x = NEWS.su.find(y => y.id === d.chot), c = muonDi()[d.chot]?.chot; if (x) emit('*', 'chot', { w: me(), ev: x.id, v: c ? 0 : 1, t: x.t, from: x.from, to: x.to }); giuCho(); nhanh(); return true; }
   if (d.td) { TD[d.td] = d.v; giuCho(); return true; }
   if (d.lai) { const x = trans()[d.lai]; TD.b = x.a === me() ? x.b : x.a; TD.g = x.g === 'tri' ? 'tri' : x.quiz ? 'caroq' : 'caro'; TD.top = x.top || ''; taoTran(); return true; }
   if (d.cell && DU) { if (sel === +d.cell) return datQuan(), true; sel = +d.cell; giuCho(); return true; }

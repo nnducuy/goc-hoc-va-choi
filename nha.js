@@ -5,13 +5,13 @@ const ALL = ['k', 'p', 'b', 'm'];
 const LIKE = { k: ['congnghe', 'thethao', 'khoahoc'], p: ['nghethuat', 'thiennhien'] };
 const so = (x, n = 1) => x.toFixed(n).replace('.', ',');
 const who4 = nameOf;
-let NEWS = { updated: '', items: [], quiz: {} }, newsAt = 0;
+let NEWS = { updated: '', items: [], quiz: {}, su: [] }, newsAt = 0;
 async function loadNews() {
   if (Date.now() - newsAt < 36e5) return;
   try {
     const r = await fetch('moi.json', { cache: 'no-cache' }); if (!r.ok) return;
     const j = await r.json(); if (!Array.isArray(j.items)) return;
-    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items }; newsAt = Date.now();
+    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
     if (['home', 'world'].includes(view) || (view === 'parent' && parentOk && ['now', 'hoc'].includes(tab) && !C)) render();
   } catch {}
 }
