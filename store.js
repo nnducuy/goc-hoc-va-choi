@@ -1,7 +1,9 @@
 // Mọi việc các bé và ba mẹ làm đều ghi thành một "sự kiện" không sửa lại, nên nhiều máy gộp vào nhau không bị đè mất.
+// Khi ba mẹ xem thử trang của người khác: mọi thứ ghi vào XEM, thoát ra là mất, không chạm máy hay Google Sheet.
+let XEM = null;
 const LS = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('kkpp.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('kkpp.' + k, JSON.stringify(v)); return true; } catch { return false; } },
+  get(k, d) { if (XEM && k in XEM.ls) return XEM.ls[k] ?? d; try { return JSON.parse(localStorage.getItem('kkpp.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { if (XEM) { XEM.ls[k] = v; return true; } try { localStorage.setItem('kkpp.' + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 const pad = n => String(n).padStart(2, '0');
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -23,6 +25,8 @@ function emit(kid, t, d = {}) {
   LS.set('out', OUT); syncSoon();
   return e;
 }
+// Bắt đầu xem thử: giữ cài đặt và tên, bỏ hết kết quả, nhật ký, tin nhắn để không ai bị nhìn vào chuyện riêng
+function batDauXem(w) { XEM = { w, ls: { out: [], ph: [], thido: null, xao: {}, tries: {}, ['doc_' + w]: 0 } }; EV = EV.filter(e => e.t === 'set' || e.t === 'fam'); OUT = []; CACHE = {}; }
 const DEF = { sleep: '21:45', lock: true, choiMin: 45, topics: {}, rewards: null, note: '' };
 
 // Ngày có ghé chơi, nghe chuyện, trả lời hay thách đấu gì đó
@@ -176,6 +180,7 @@ function held() { const P = LS.get('ph', []); return e => P.length > 0 && (P.inc
 let again = false, uping = false;
 async function sync() {
   const n = NET();
+  if (XEM) return;
   if (!n.api || !n.code) return;
   if (syncing) { again = true; return; }
   syncing = true; let ok = true; const sent = [];
@@ -185,6 +190,7 @@ async function sync() {
       for (;;) {
         const giu = held(), cho = new Set(OUT), send = EV.filter(e => cho.has(e.id) && !giu(e)).slice(0, 200), set = new Set(send.map(e => e.id));
         const r = await call({ op: 'sync', since: SEQ, events: send });
+        if (XEM) { syncing = false; return; }
         const have = new Set(EV.map(e => e.id)), add = r.events.filter(e => e && e.id && e.d && !have.has(e.id));
         EV.push(...add); OUT = OUT.filter(i => !set.has(i)); SEQ = r.seq; sent.push(...send);
         LS.set('ev', EV); LS.set('out', OUT); LS.set('seq', SEQ);

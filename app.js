@@ -45,7 +45,14 @@ function drawFrom(k, topics, n) {
 function go(v, a = null) { clean?.(); clean = null; view = v; arg = a; render(); scrollTo(0, 0); }
 const nhoVao = w => LS.set('vao', { w, p: maCua(w) });
 const conPhien = () => { const w = parentOk ? adult : unlocked; return !w || LS.get('vao', null)?.p === maCua(w); };
-function dangXuat() { LS.set('vao', null); parentOk = false; adult = kid = unlocked = null; C = F5 = DU = U = QZ = null; Q = T = null; hush(); go('who'); }
+function dangXuat() { if (XEM) return location.reload(); LS.set('vao', null); parentOk = false; adult = kid = unlocked = null; C = F5 = DU = U = QZ = null; Q = T = null; hush(); go('who'); }
+// Ba mẹ xem thử trang của người khác. Tải lại trang là về đúng chỗ của mình.
+function xemThu(w) {
+  if (!parentOk || !adult || XEM) return; const con = w === 'k' || w === 'p'; batDauXem(w); hush(); C = F5 = DU = U = QZ = null; Q = T = null;
+  kid = con ? w : null; unlocked = kid; adult = con ? null : w; parentOk = !con; tab = 'now'; nhoVao(w); go(con ? 'home' : 'parent');
+}
+const thanhXem = () => { if (!XEM || document.getElementById('xem')) return; document.body.insertAdjacentHTML('afterbegin', `<div id="xem"><p>Xem thử trang của <b>${h(nameOf(XEM.w))}</b>, không lưu gì hết</p><button class="btn" data-xem="ra">Thoát</button></div>`); };
+const oXem = () => `<h2 class="dau">Xem thử trang của người khác</h2><p>Bấm thoải mái, thoát ra là mất hết, không tính vào sao hay điểm của ai. Trang hiện như lúc mới vào, không thấy nhật ký, điểm thi thử hay tin nhắn riêng.</p><div class="row trai">${['k', 'p', 'b', 'm'].filter(w => w !== adult).map(w => `<button class="btn alt" data-xem="${w}">${h(nameOf(w))}</button>`).join('')}</div>`;
 const nutRa = '<button class="x ra" data-a="ra">Đăng xuất</button>';
 const V = {};
 // Máy mới phải nối với gia đình trước, để dùng chung mã và kết quả đã có
@@ -55,6 +62,7 @@ function render() {
   if (mustJoin()) view = 'join';
   if (!kid && !['who', 'pin', 'parent', 'join'].includes(view) && !(view === 'game' && parentOk)) view = 'who';
   if (!['who', 'pin', 'parent', 'join', 'lock'].includes(view) && unlocked !== kid) { view = 'lock'; K = newLock(); }
+  thanhXem();
   document.body.dataset.kid = !kid || ['who', 'pin', 'parent', 'join'].includes(view) ? 'x' : kid;
   if (kid && asleep() && ['home', 'more', 'quiz', 'card', 'world', 'fam', 'play', 'game', 'nha', 'on', 'onmon', 'nho', 'thi', 'toi'].includes(view)) return void ($app.innerHTML = V.night());
   $app.innerHTML = V[view]();
@@ -101,7 +109,7 @@ function lockKey(n) {
 document.addEventListener('keydown', e => { if (view !== 'lock' || !K) return; if (/^\d$/.test(e.key)) lockKey(e.key); else if (e.key === 'Backspace') lockKey('x'); });
 // Mở lại sau một lúc thì vẽ lại trang chính, để qua ngày mới là thấy bài mới
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away = Date.now(); else { if (Date.now() - away > 6e5 && view === 'home') render(); away = 0; } });
-function asleep() { const s = state(kid).set; if (!s.lock || !/^\d\d:\d\d$/.test(s.sleep)) return false; const n = new Date(), t = `${pad(n.getHours())}:${pad(n.getMinutes())}`; return t >= s.sleep || t < '05:00'; }
+function asleep() { if (XEM) return false; const s = state(kid).set; if (!s.lock || !/^\d\d:\d\d$/.test(s.sleep)) return false; const n = new Date(), t = `${pad(n.getHours())}:${pad(n.getMinutes())}`; return t >= s.sleep || t < '05:00'; }
 const NAV = [['home', 'Thư giãn', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['play', 'Chơi', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z'], ['nha', 'Cả nhà', 'M3 4h14v9H9l-4 4v-4H3z'], ['win', 'Bộ sưu tập', 'M6 3h8v5a4 4 0 0 1-8 0zM9 12h2v3h3v2H6v-2h3zM3 4h3v4H4zM14 4h3l-1 4h-2z']];
 const shell = (body, on) => { const S = state(kid); return `<header class="top"><p class="me">${kid === 'k' ? robot(12, 'ava') : squishy(4, 'vui', 'ava')}<span><b>${h(nameOf(kid))}</b><small>Góc nhà mình</small></span></p><div class="phai"><p class="purse">${star}<b>${S.stars}</b><span>sao</span></p>${nutRa}</div></header><main>${body}</main><nav>${NAV.map(([v, n, p]) => `<button data-go="${v}" ${v === on ? 'aria-current="page"' : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${p}"/></svg>${n}${v === 'nha' ? `<span class="bdg">${huyHieu()}</span>` : ''}</button>`).join('')}</nav>`; };
 
@@ -247,7 +255,7 @@ const P = {
   lon: () => lonHtml(),
   suc: () => healthTab(),
   rep: () => { if (per !== 'w') return longHtml(); const from = addDays(monday(ymd()), -7 * wk), W = report(pk, from); return `${kidPick()}${perTabs()}<div class="row between"><button class="btn alt" data-wk="1">Trước</button><b>${dm(from)} đến ${dm(addDays(from, 6))}</b><button class="btn alt" data-wk="-1" ${wk ? '' : 'disabled'}>Sau</button></div>${wk ? '' : lopHtml(pk)}${soLieu(W)}<h2>Gợi ý cho ba mẹ</h2><ul>${advice(pk, W).map(x => `<li>${h(x)}</li>`).join('')}</ul>${renHtml(W)}<h2>Con thấy sao</h2><p>${W.moods.map(([d, m]) => `<span class="chip">${dayVN(d)}: ${FACE[m]}</span>`).join(' ')}</p>${saysHtml(W)}${tuSach(W, from, addDays(from, 6), wk > 0)}<p><button class="btn" data-a="copy">Sao chép để gửi Zalo</button></p>`; },
-  set: () => { const S = state(pk).set; return `${kidPick()}<form data-f="set" class="form"><label for="s0">Tên hiện trên trang</label><input id="s0" maxlength="20" value="${h(nameOf(pk))}"><div class="f2"><p><label for="s2">Phút chơi trò chơi mỗi ngày</label><select id="s2">${[20, 30, 45, 60, 90].map(x => `<option ${x === S.choiMin ? 'selected' : ''}>${x}</option>`).join('')}</select></p><p><label for="s3">Giờ đóng cửa buổi tối</label><input id="s3" type="time" value="${h(S.sleep)}"></p><p><label for="s4">Khóa sau giờ này</label><select id="s4"><option value="1">Có</option><option value="0" ${S.lock ? '' : 'selected'}>Không</option></select></p></div><label for="s5">Lời nhắn trên trang của con</label><textarea id="s5" rows="2" maxlength="300">${h(S.note)}</textarea><label for="s6">Quà đổi sao, mỗi dòng: tên quà = số sao</label><textarea id="s6" rows="5">${h(S.rewards.map(r => `${r.n} = ${r.c}`).join('\n'))}</textarea><button class="btn">Lưu cho ${h(nameOf(pk))}</button></form>
+  set: () => { const S = state(pk).set; return `${XEM ? '' : oXem() + '<h2>Cài đặt cho từng con</h2>'}${kidPick()}<form data-f="set" class="form"><label for="s0">Tên hiện trên trang</label><input id="s0" maxlength="20" value="${h(nameOf(pk))}"><div class="f2"><p><label for="s2">Phút chơi trò chơi mỗi ngày</label><select id="s2">${[20, 30, 45, 60, 90].map(x => `<option ${x === S.choiMin ? 'selected' : ''}>${x}</option>`).join('')}</select></p><p><label for="s3">Giờ đóng cửa buổi tối</label><input id="s3" type="time" value="${h(S.sleep)}"></p><p><label for="s4">Khóa sau giờ này</label><select id="s4"><option value="1">Có</option><option value="0" ${S.lock ? '' : 'selected'}>Không</option></select></p></div><label for="s5">Lời nhắn trên trang của con</label><textarea id="s5" rows="2" maxlength="300">${h(S.note)}</textarea><label for="s6">Quà đổi sao, mỗi dòng: tên quà = số sao</label><textarea id="s6" rows="5">${h(S.rewards.map(r => `${r.n} = ${r.c}`).join('\n'))}</textarea><button class="btn">Lưu cho ${h(nameOf(pk))}</button></form>
   <details><summary>Chương con đã học ở lớp</summary><p>Tủ sách và trò đoán chữ tiếng Anh tự theo lịch học thường gặp. Trường dạy nhanh hay chậm hơn thì bật tắt ở đây.</p>${Object.keys(SUBJ).filter(s => s !== 'logic').map(s => `<h3>${SUBJ[s]}</h3><div class="chips">${chuongCua(pk, s).map(t => `<button class="chip ${isOpen(pk, t[0]) ? 'on' : ''}" aria-pressed="${isOpen(pk, t[0])}" data-tp="${t[0]}">${h(t[2])}</button>`).join('')}</div>`).join('')}</details>${caiLop()}
   <h2>Thông báo trên máy này</h2>${pushHtml()}<h2>Đồng bộ iPhone, iPad</h2>${netForm()}<h2>Mã của ${h(nameOf(pk))}</h2><p>${S.pin ? 'Con đã có mã riêng. Con quên thì xóa mã cũ để con tạo lại, bộ sưu tập không mất.' : 'Con chưa tạo mã. Lần vào đầu tiên trang sẽ cho con tự đặt.'}</p>${S.pin ? `<button class="btn alt" data-pinreset="1" data-k="${pk}">Xóa mã của ${h(nameOf(pk))}</button>` : ''}${adultSet()}<h2>Đổi mã của ${h(nameOf(adult))}</h2><form data-f="newpin" class="form"><label for="p1">Mã mới, 6 số</label><input id="p1" type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" required autocomplete="off"><label for="p3">Nhập lại mã mới</label><input id="p3" type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" required autocomplete="off"><button class="btn alt">Đổi mã</button></form>`; },
 };
@@ -270,9 +278,10 @@ async function copyText(t, b) { try { await navigator.clipboard.writeText(t); to
 // ----- Bắt sự kiện -----
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, val = id => document.getElementById(id)?.value || '';
+  if (d.xem) return d.xem === 'ra' ? location.reload() : xemThu(d.xem);
   if (ketClick(d, b) || nhaClick(d, b) || onClick(d, b) || lonClick(d)) return;
   if (d.kid) { parentOk = false; unlocked = null; if (!anyPin()) return toast('Ba hoặc mẹ vào tạo mã trước, rồi con tạo mã của con nha'); kid = d.kid; adult = null; return go('home'); }
-  if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = TR = null; DU = null; kid = null; return go('parent'); }
+  if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = null; DU = null; kid = null; return go('parent'); }
   if (d.n) return lockKey(d.n);
   if (d.go) { C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
   if (d.muon) return lamGi(d.muon);
@@ -284,7 +293,7 @@ document.addEventListener('click', async e => {
   if (d.cham) { emit(kid || adult, 'cham', { g: arg, v: +d.cham }); b.closest('.cham').innerHTML = '<span>Ghi rồi, cảm ơn nha!</span>'; return; }
   if (d.game) return GAMES[d.game].free ? go('game', d.game) : moTro(d.game);
   if (d.rw) { const r = state(kid).set.rewards[+d.rw]; if (state(kid).stars < r.c) return; if (b.dataset.sure) { emit(kid, 'redeem', { rid: uid(), n: r.n, c: +r.c }); toast('Đã báo ba mẹ chuẩn bị quà rồi nha!'); return render(); } b.dataset.sure = 1; b.querySelector('span').textContent = 'Chạm lần nữa để chắc chắn'; return; }
-  if (d.tab) { tab = d.tab; C = F5 = TR = DU = U = QZ = null; hush(); return render(); }
+  if (d.tab) { tab = d.tab; C = F5 = DU = U = QZ = null; hush(); return render(); }
   if (d.pk) { pk = d.pk; return render(); }
   if (d.wk) { wk = Math.max(0, wk + +d.wk); return render(); }
   if (view === 'parent' && parentOk) {

@@ -5,14 +5,14 @@ const ALL = ['k', 'p', 'b', 'm'];
 const LIKE = { k: ['congnghe', 'thethao', 'khoahoc'], p: ['nghethuat', 'thiennhien'] };
 const so = (x, n = 1) => x.toFixed(n).replace('.', ',');
 const who4 = nameOf;
-let NEWS = { updated: '', items: [], quiz: {}, su: [], truyen: [], xao: [], that: [] }, newsAt = 0;
+let NEWS = { updated: '', items: [], quiz: {}, su: [], xao: [], that: [] }, newsAt = 0;
 async function loadNews() {
   if (Date.now() - newsAt < 36e5) return;
   try {
     const r = await fetch('moi.json', { cache: 'no-cache' }); if (!r.ok) return;
     const j = await r.json(); if (!Array.isArray(j.items)) return;
-    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], truyen: Array.isArray(j.truyen) ? j.truyen : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {}, that: Array.isArray(j.that) ? j.that : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
-    if (['home', 'world'].includes(view) || (view === 'parent' && parentOk && ['now', 'hoc'].includes(tab) && !C && !F5 && !TR && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName))) render();
+    NEWS = { updated: j.updated, quiz: j.quiz || {}, items: j.items, su: Array.isArray(j.su) ? j.su : [], xao: Array.isArray(j.xao) ? j.xao : [], lich: j.lich || {}, that: Array.isArray(j.that) ? j.that : [] }; newsAt = Date.now(); baoSuKien(); if (sub === 'di') lamMoi();
+    if (['home', 'world'].includes(view) || (view === 'parent' && parentOk && ['now', 'hoc'].includes(tab) && !C && !F5 && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName))) render();
   } catch {}
 }
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && loadNews());
@@ -63,12 +63,14 @@ function homeWorld() {
   const T = todayCards(kid), x = T.next[0], q = quizNow(), out = [];
   if (x) out.push(`<button class="tile story" data-card="${h(x.id)}"><small>Chuyện lạ hôm nay</small><b>${h(x.g[0])}</b><span>Đoán thử rồi nghe kể</span></button>`);
   else if (NEWS.items.length) out.push(`<button class="tile" data-go="world"><b>Còn nhiều chuyện lạ khác</b><span>Nghe thêm hoặc nghe lại</span></button>`);
+  const t = thatCua(kid)[0]; if (t && t.d > addDays(ymd(), -8)) out.push(`<button class="tile" data-go="world"><small>Chuyện thật</small><b>${h(t.t)}</b><span>Đọc hoặc nghe kể</span></button>`);
   if (q && !q.done[kid]) out.push(`<button class="tile" data-quiz="${kid}"><b>Đố cả nhà tuần này</b><span>5 câu, ${Object.keys(q.done).length ? `${Object.keys(q.done).map(who4).join(', ')} chơi rồi` : 'chưa ai chơi'}</span></button>`);
   return out.length ? `<section class="duo world">${out.join('')}</section>` : '';
 }
 V.world = () => {
   const T = todayCards(kid), S = seen(kid), old = Object.keys(S).map(byId).filter(Boolean).reverse(), q = quizNow();
   return shell(`<h1>Chuyện lạ mỗi ngày</h1><p>Đoán đại một câu rồi nghe kể.</p><div class="duo">${T.next.map(cardTile).join('') || '<p class="empty">Hết chuyện hôm nay rồi. Mai có chuyện mới nha.</p>'}</div>
+  ${thatHtml(kid)}
   ${q ? `<h2>Đố cả nhà</h2>${quizBoard(q, kid)}` : ''}
   ${T.more.length ? `<h2>Nghe thêm</h2><div class="duo">${T.more.slice(0, 6).map(cardTile).join('')}</div>` : ''}
   ${old.length ? `<h2>Đã nghe</h2><div class="tops">${old.map(x => `<button data-card="${h(x.id)}"><b>${h(x.t)}</b><span>${h(CAT[x.cat] || '')}</span></button>`).join('')}</div>` : ''}`, 'home');
@@ -139,22 +141,15 @@ function healthTab() {
 
 // ----- Phần học của ba mẹ -----
 // Truyện ngắn cho ba mẹ đọc buổi tối
-let TR = null;
-const truyenRoi = w => new Set(EV.filter(e => e.kid === w && e.t === 'truyen').map(e => e.d.id));
-const phutDoc = x => Math.max(1, Math.round(x.p.join(' ').split(/\s+/).length / 200));
-function truyenHtml(w) {
-  const L = NEWS.truyen.filter(x => x.for.includes(w) && x.d <= ymd()).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0), R = truyenRoi(w), m = L.filter(x => !R.has(x.id)), cu = L.filter(x => R.has(x.id));
-  return L.length ? `<h2>Truyện ngắn</h2>${m.length ? `<div class="duo">${m.slice(0, 4).map(x => `<button class="tile story" data-truyen="${h(x.id)}"><b>${h(x.t)}</b><span>${h(x.p[0].slice(0, 90).replace(/\s\S*$/, ''))}...</span><small>Đọc ${phutDoc(x)} phút</small></button>`).join('')}</div>` : '<p class="empty">Đọc hết rồi. Truyện mới lên mỗi tuần.</p>'}${cu.length ? `<div class="tops">${cu.map(x => `<button data-truyen="${h(x.id)}"><b>${h(x.t)}</b><span>Đã đọc</span></button>`).join('')}</div>` : ''}` : '';
-}
 // Chuyện thật đang được nhiều người nhắc: có thì hiện, không có thì thôi
-const docDuoc = (x, w) => x.for.includes(w) && x.d <= ymd();
-const thatHtml = w => (L => L.length ? `<h2>Chuyện thật nhiều người nhắc</h2><div class="mlist">${L.map(x => `<article class="mis"><h3>${h(x.t)}</h3>${x.s.map(p => `<p>${h(p)}</p>`).join('')}<p class="muted">${h(x.vi)}</p><p class="srcs"><a href="${h(x.src[1])}" target="_blank" rel="noopener">Đọc bài gốc, ${h(x.src[0])}</a></p></article>`).join('')}</div>` : '')(NEWS.that.filter(x => docDuoc(x, w) && x.d >= addDays(ymd(), -45) && /^https:/.test(x.src?.[1])).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 3));
-const docTruyen = x => `<article class="truyen"><button class="x" data-a="tdong">Quay lại</button><h1>${h(x.t)}</h1>${x.p.map(p => `<p>${h(p)}</p>`).join('')}<button class="btn" data-a="txong">Đọc xong</button><p class="srcs">Truyện hư cấu do Claude viết cho nhà mình.</p></article>`;
+const thatCua = w => NEWS.that.filter(x => x.for.includes(w) && x.d <= ymd() && x.d >= addDays(ymd(), -45) && /^https:/.test(x.src?.[1])).sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 3);
+// Con đọc trọn chuyện tại đây và nghe kể được; chỉ ba mẹ mới có đường dẫn ra báo
+const thatHtml = w => { const L = thatCua(w), lon = 'bm'.includes(w); return L.length ? `<h2>Chuyện thật nhiều người nhắc</h2><div class="mlist">${L.map(x => `<article class="mis"><h3>${h(x.t)}</h3>${x.s.map(p => `<p>${h(p)}</p>`).join('')}${x.talk ? `<p><b>${h(x.talk)}</b></p>` : ''}${!lon && voiceOK ? `<button class="btn alt" data-ke="${h(x.id)}">Nghe kể</button>` : ''}${lon ? `<p class="muted">${h(x.vi)}</p>` : ''}<p class="srcs">${lon ? `<a href="${h(x.src[1])}" target="_blank" rel="noopener">Đọc bài gốc, ${h(x.src[0])}</a>` : `Theo ${h(x.src[0])}`}</p></article>`).join('')}</div>` : ''; };
 function studyTab() {
-  if (TR) return docTruyen(TR); if (C) return cardHtml(); if (F5) return quizHtml();
+  if (C) return cardHtml(); if (F5) return quizHtml();
   const w = adult, T = todayCards(w), S = seen(w), old = Object.keys(S).map(byId).filter(Boolean).reverse(), q = quizNow();
   return `<h2 class="dau">Hôm nay ${h(nameOf(w))} xem gì</h2><div class="duo">${T.next.map(cardTile).join('') || '<p class="empty">Hôm nay xem đủ rồi. Nội dung mới nhất ngày ' + (isDate(NEWS.updated) ? dm(NEWS.updated) : '') + '.</p>'}</div>
-  ${thatHtml(w)}${truyenHtml(w)}
+  ${thatHtml(w)}
   <h2>Chơi một ván</h2>${phongTro(w)}
   ${q ? `<h2>Đố cả nhà</h2>${quizBoard(q, w)}` : ''}
   ${T.more.length ? `<h2>Xem thêm</h2><div class="duo">${T.more.slice(0, 6).map(cardTile).join('')}</div>` : ''}
@@ -207,7 +202,7 @@ function nhaClick(d, b) {
   const sayTxt = () => (document.getElementById('csay')?.value || '').trim();
   const ro = view === 'parent';
   if (ro && !parentOk) return false;
-  if (d.truyen) { TR = NEWS.truyen.find(x => x.id === d.truyen) || null; render(); scrollTo(0, 0); return true; }
+  if (d.ke) { const x = NEWS.that.find(x => x.id === d.ke); if (x) sayVN([x.t, ...x.s, x.talk || ''].join('. ')); return true; }
   if (d.card) { openCard(ro ? adult : kid, d.card); autoDoc(); return true; }
   if (d.quiz) { openQuiz(d.quiz); return true; }
   if (d.per) { per = d.per; wk = 0; render(); return true; }
@@ -219,8 +214,6 @@ function nhaClick(d, b) {
     case 'cdoc': docCard(); return true;
     case 'ctudoc': LS.set(docKey(), !autoOn()); hush(); render(); return true;
     case 'cend': C.step++; render(); scrollTo(0, 0); autoDoc(); return true;
-    case 'txong': if (TR && !truyenRoi(adult).has(TR.id)) emit(adult, 'truyen', { id: TR.id }); // rồi đóng như nút Quay lại
-    case 'tdong': TR = null; render(); scrollTo(0, 0); return true;
     case 'cquit': hush(); C = null; ro ? render() : go('home'); return true;
     case 'cdone': {
       hush(); const { w, x, g, c, t, old } = C;
