@@ -136,6 +136,7 @@ function trans() {
   for (const e of sortEV()) {
     if (e.kid !== '*') continue; const d = e.d, x = D[d.id];
     if (e.t === 'duel' && d.ps) { if (!TENBAI[d.g] || !Array.isArray(d.ps) || d.ps.length < 2 || d.ps.length > 4) continue; const z = xong[e.id], S = z ? null : chayMay(chiaVan(d.g, +d.hat, d.ps)); D[e.id] = { ...d, id: e.id, ts: e.ts, at: e.ts, truoc: 0, S, turn: S?.turn, n: 0, roi: [], done: !!z, win: z?.win || null, xep: z?.xep }; continue; }
+    if (x && !x.done && ['dmove', 'dans', 'dquit'].includes(e.t)) x.cuoi = d.w;
     if (x?.ps) {
       if (e.t === 'dend') x.at = e.ts; const S = x.S; if (!S || S.done) continue;
       if (e.t === 'dmove') { const w = d.ho || d.w; if (d.n !== S.n || S.turn !== w || !nguoiCua(x).includes(d.w) || (d.ho && e.ts - x.at < LAU) || !diBai(S, w, d.ho ? mayDi(S) : d.m)) continue; }
@@ -158,10 +159,10 @@ function trans() {
 const cuaMinh = () => Object.values(trans()).filter(x => nguoiCua(x).includes(me()) && !x.roi?.includes(me()));
 const luotMinh = x => !x.done && Date.now() - x.at < HET && (x.g === 'caro' || x.ps ? x.turn === me() : !x.ans[me()]);
 const choMinh = () => cuaMinh().filter(luotMinh);
-// Trận xong thì ghi kết quả một lần để giữ bảng điểm. Con được sao vì đã chơi, không phải vì thắng.
+// Trận xong thì người đi nước cuối ghi kết quả một lần để giữ bảng điểm; máy kia chỉ ghi thay nếu chờ 20 giây chưa thấy. Con được sao vì đã chơi, không phải vì thắng.
 function chot() {
   const co = new Set(EV.filter(e => e.t === 'dend').map(e => e.d.id));
-  for (const x of cuaMinh()) if (x.done && !co.has(x.id) && !x.bo2) emit('*', 'dend', { id: x.id, win: x.win, a: x.a, b: x.b, g: x.g, ...(x.ps && { ps: x.ps, xep: x.xep }), quiz: x.quiz, top: x.top, w: me() });
+  for (const x of cuaMinh()) if (x.done && !co.has(x.id) && !x.bo2 && (x.cuoi === me() || Date.now() - x.at > 20000)) emit('*', 'dend', { id: x.id, win: x.win, a: x.a, b: x.b, g: x.g, ...(x.ps && { ps: x.ps, xep: x.xep }), quiz: x.quiz, top: x.top, w: me() });
   if (!adult && nho(kid)) { const da = new Set(EV.filter(e => e.t === 'dplay' && e.kid === kid).map(e => e.d.id)); for (const x of cuaMinh()) if (x.done && x.quit !== kid && (x.n >= 9 || x.g === 'tri' || x.ps) && !da.has(x.id)) emit(kid, 'dplay', { id: x.id }); }
 }
 function bangDiem() {
@@ -191,14 +192,14 @@ function taoTran() {
   else if (g === 'tri') { d.qs = {}; for (const l of new Set(Object.values(lv))) { d.qs[l] = boDe(l, TD.top); if (d.qs[l].length < 5) return toast('Môn này chưa đủ câu hỏi, chọn môn khác nha'); } }
   const e = emit('*', 'duel', d); nhanh(); moTran(e.id);
 }
-function moTran(id) { DU = id; sel = QZ = null; const x = trans()[id]; U = x?.g === 'tri' && !x.ans[me()] ? { ...LS.get('tri_' + id + me(), { i: 0, c: 0, sec: 0, r: [] }), v: null, t: Date.now() } : null; render(); scrollTo(0, 0); }
+function moTran(id) { DU = id; nhanh(); sel = QZ = null; const x = trans()[id]; U = x?.g === 'tri' && !x.ans[me()] ? { ...LS.get('tri_' + id + me(), { i: 0, c: 0, sec: 0, r: [] }), v: null, t: Date.now() } : null; render(); scrollTo(0, 0); }
 const quan = (w, x) => w === x.a ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="#1b4fd8" stroke-width="3.500" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.500" fill="none" stroke="#d61f4e" stroke-width="3.500"/></svg>';
 function caroHtml(x) {
   const w = me(), den = luotMinh(x), doi = w === x.a ? x.b : x.a, N = h(nameOf(doi)), L = new Set(x.L || []);
   const tt = x.done ? (x.win ? (x.win === w ? 'Thắng rồi!' : `${N} thắng ván này`) : 'Hai bên hòa nhau') : den ? 'Tới lượt mình đi' : `Đang chờ ${N} đi`;
   return `<div class="tran"><button class="x" data-a="dve">Về danh sách</button><h1>${tt}</h1><p>${quan(x.a, x)} ${h(nameOf(x.a))}, ${quan(x.b, x)} ${h(nameOf(x.b))}. Nối 5 quân liền nhau theo hàng ngang, dọc hoặc chéo là thắng.</p>${x.quit ? `<p class="reply">${h(nameOf(x.quit))} xin dừng ván này.</p>` : x.bo && !x.done ? `<p class="reply">${h(nameOf(x.bo))} trả lời sai câu đố nên mất lượt.</p>` : ''}
   <div class="caro" style="--o:${O}">${x.B.map((c, i) => `<button data-cell="${i}" class="${i === x.last ? 'moi' : ''} ${L.has(i) ? 'an' : ''} ${i === sel ? 'sel' : ''}" ${c || !den || QZ ? 'disabled' : ''} aria-label="Hàng ${(i / O | 0) + 1}, cột ${i % O + 1}, ${c ? nameOf(c) : 'trống'}">${c ? quan(c, x) : i === sel ? quan(w, x) : ''}</button>`).join('')}</div>
-  ${QZ ? `<section class="note"><b>Trả lời đúng thì được đặt quân</b><p class="big">${fmt(QZ.q.q)}</p><div class="ops">${QZ.q.op.map((o, i) => `<button data-dq="${i}" ${QZ.v != null ? 'disabled' : ''} class="${QZ.v != null ? (o === QZ.q.a ? 'yes' : o === QZ.v ? 'no' : '') : ''}">${fmt(o)}</button>`).join('')}</div>${QZ.v != null ? `<div class="fb"><b>Chưa đúng. Đáp án là ${fmt(QZ.q.a)}</b><p>${fmt(QZ.q.ex)}</p><button class="btn" data-a="dmat">Nhường lượt này</button></div>` : ''}</section>` : den ? `<p class="row"><button class="btn" data-a="dat" ${sel == null ? 'disabled' : ''}>${sel == null ? 'Chạm một ô trống' : 'Đặt quân ở đây'}</button><button class="x" data-a="dquit">Xin dừng ván</button></p>` : x.done ? `<p class="row"><button class="btn" data-lai="${x.id}">Đấu lại</button></p>` : '<p class="muted">Cứ làm việc khác, khi tới lượt sẽ có báo.</p>'}</div>`;
+  ${noiDong(x)}${QZ ? `<section class="note"><b>Trả lời đúng thì được đặt quân</b><p class="big">${fmt(QZ.q.q)}</p><div class="ops">${QZ.q.op.map((o, i) => `<button data-dq="${i}" ${QZ.v != null ? 'disabled' : ''} class="${QZ.v != null ? (o === QZ.q.a ? 'yes' : o === QZ.v ? 'no' : '') : ''}">${fmt(o)}</button>`).join('')}</div>${QZ.v != null ? `<div class="fb"><b>Chưa đúng. Đáp án là ${fmt(QZ.q.a)}</b><p>${fmt(QZ.q.ex)}</p><button class="btn" data-a="dmat">Nhường lượt này</button></div>` : ''}</section>` : den ? `<p class="row"><button class="btn" data-a="dat" ${sel == null ? 'disabled' : ''}>${sel == null ? 'Chạm một ô trống' : 'Đặt quân ở đây'}</button><button class="x" data-a="dquit">Xin dừng ván</button></p>` : x.done ? `<p class="row"><button class="btn" data-lai="${x.id}">Đấu lại</button></p>` : '<p class="muted">Cứ làm việc khác, khi tới lượt sẽ có báo.</p>'}</div>`;
 }
 function triHtml(x) {
   const w = me(), doi = w === x.a ? x.b : x.a, qs = x.qs?.[x.lv?.[w]] || [], A = x.ans[w], B = x.ans[doi];
@@ -411,7 +412,13 @@ navigator.serviceWorker?.addEventListener('message', e => { if (!e.data?.di) ret
 let nong = 0;
 function nhanh() { nong = Date.now(); sync(); }
 let lanCuoi = 0;
-setInterval(() => { if (document.visibilityState !== 'visible' || !inNha() || U) return; const g = DU && trans()[DU]?.S ? 3000 : Date.now() - nong < 18e4 ? 5000 : 15000; if (Date.now() - lanCuoi >= g) { lanCuoi = Date.now(); sync(); } }, 1000);
+// Đang ngồi trong ván mà chưa nối thẳng được thì hỏi gần như liên tục
+function nhipHoi() {
+  const x = DU && trans()[DU], im = Date.now() - nong;
+  if (x && !x.done && x.g !== 'tri' && im < 6e5) return nguoiCua(x).every(w => w === me() || noiMo(w)) ? 8000 : im < 18e4 ? 700 : 2500;
+  return im < 18e4 ? 4000 : 15000;
+}
+setInterval(() => { if (syncing) { lanCuoi = Date.now(); return; } if (document.visibilityState !== 'visible' || !inNha() || U) return; if (Date.now() - lanCuoi >= nhipHoi()) { lanCuoi = Date.now(); sync(); } }, 250);
 addEventListener('kkpp-data', e => {
   const L = e.detail || []; if (L.length && inNha()) nong = Date.now();
   soat(); lamMoi();

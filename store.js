@@ -15,14 +15,14 @@ const hash = s => { let h = 5381; for (const c of 'kkpp' + s) h = (h * 33 ^ c.ch
 
 // Tin nhắn và nước cờ cũ hơn 90 ngày chỉ giữ trong Google Sheet, để bộ nhớ máy không đầy
 const TAM = ['chat', 'cre', 'cdel', 'vote', 'duel', 'dmove', 'dans'];
-let OUT = LS.get('out', []), EV = LS.get('ev', []).filter(e => !TAM.includes(e.t) || e.ts > Date.now() - 90 * 864e5 || OUT.includes(e.id)), SEQ = LS.get('seq', 0), CACHE = {};
+let OUT = LS.get('out', []), EV = LS.get('ev', []).filter(e => e.t === 'rtc' ? e.ts > Date.now() - 6e5 : !TAM.includes(e.t) || e.ts > Date.now() - 90 * 864e5 || OUT.includes(e.id)), SEQ = LS.get('seq', 0), CACHE = {};
 function emit(kid, t, d = {}) {
   // Giờ các máy có thể lệch nhau: việc mới luôn xếp sau mọi việc máy này đã thấy
   const ts = EV.reduce((m, x) => Math.max(m, x.ts + 1), Date.now());
   const e = { id: uid(), kid, ts, t, d: { date: ymd(), ...d } };
   EV.push(e); OUT.push(e.id); CACHE = {};
   if (!LS.set('ev', EV)) toast('Bộ nhớ máy đã đầy, kết quả mới có thể không được lưu.');
-  LS.set('out', OUT); syncSoon();
+  LS.set('out', OUT); syncSoon(); dispatchEvent(new CustomEvent('kkpp-emit', { detail: e }));
   return e;
 }
 // Bắt đầu xem thử: giữ cài đặt và tên, bỏ hết kết quả, nhật ký, tin nhắn để không ai bị nhìn vào chuyện riêng
@@ -185,6 +185,7 @@ async function sync() {
   if (XEM) return;
   if (!n.api || !n.code) return;
   if (syncing) { again = true; return; }
+  clearTimeout(timer);
   syncing = true; let ok = true; const sent = [];
   try {
     do {

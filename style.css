@@ -250,3 +250,4 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .ck{display:flex;align-items:center;gap:12px;min-height:48px;margin:0}.ck input{width:26px;height:26px;min-height:0}
 @media(max-width:380px){.cam .row{grid-template-columns:1fr 1fr}}
 .cam .row{align-items:stretch}.lao .cam button{align-content:center}.lao .btn+h3{margin-top:22px}.lao .row+p{margin-top:12px}.lao .note .btn{margin-top:12px}
+.noithang{color:#17633a;font-weight:600}.noithang::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#1f9d55;margin-right:8px}
