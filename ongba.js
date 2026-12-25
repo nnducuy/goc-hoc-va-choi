@@ -29,33 +29,49 @@ const amLich = (memo => s => {
 })({});
 const amNoi = s => { const a = amLich(s); return `${a.d === 15 ? 'rằm' : a.d <= 10 ? 'mùng ' + a.d : a.d} tháng ${a.m === 1 ? 'giêng' : a.m === 12 ? 'chạp' : a.m}${a.nhuan ? ' nhuận' : ''}`; };
 
-// ----- Thực đơn: mỗi ngày một mặn, một canh, một rau, một trái cây. Món lâu chưa ăn thì tới lượt trước. -----
-const TUAN = ['heo', 'ca', 'heo', 'doi', 'ca', 'khac', 'ga'], GOC = '2026-12-21';
+// ----- Thực đơn: bà chọn món mặn, rồi món xào, rồi món canh. Mỗi bước gợi ý 3 món. -----
 const MONID = Object.fromEntries([...MONAN, ...RIENG, ...CANH, ...RAU, ...CHAY.man, ...CHAY.canh].map(x => [x.id, x]));
 const kyCua = x => x.loai === 'doi' ? x.id.replace(/\d/g, '') : null;
-const DOI = MONAN.filter(x => x.loai === 'doi'), ngon = (x, t) => !x.thang || x.thang.includes(+t.slice(5, 7));
+const ngon = (x, t) => !x.thang || x.thang.includes(+t.slice(5, 7));
+const BUOC = ['man', 'rau', 'canh'], CACHNGAY = 6; // món đã ăn thì ít nhất một tuần sau mới gợi ý lại
+const cachNhau = (a, b) => Math.round((dateOf(a) - dateOf(b)) / 864e5), ngaySo = t => Math.round(dateOf(t) / 864e5);
 let TDN = { key: '' };
+// Những gì nhà đã chọn, lần chọn sau cùng của mỗi ô là đúng
+function soMon() {
+  const L = EV.filter(e => e.kid === '*' && ['mon', 'boqua'].includes(e.t)), key = L.length + (L[L.length - 1]?.id || '');
+  if (TDN.key === key) return TDN; TDN = { key, doi: {}, bo: {} };
+  for (const e of L.sort((a, b) => a.ts - b.ts)) if (e.t === 'mon') (TDN.doi[e.d.ngay] ??= {})[e.d.o] = e.d.id; else if (e.d.v) TDN.bo[e.d.id] = 1; else delete TDN.bo[e.d.id];
+  return TDN;
+}
 function thucDon(t) {
-  const L = EV.filter(e => e.kid === '*' && ['mon', 'boqua', 'fam'].includes(e.t)), key = L.length + (L[L.length - 1]?.id || '');
-  if (TDN.key !== key) TDN = { key, D: {}, cuoi: addDays(GOC, -1), dung: {}, bo: {}, doi: {} };
-  if (!TDN.bo.xong) { for (const e of L.sort((a, b) => a.ts - b.ts)) { if (e.t === 'mon') (TDN.doi[e.d.ngay] ??= {})[e.d.o] = e.d.id; else if (e.t === 'boqua') { if (e.d.v) TDN.bo[e.d.id] ??= e.d.date; else delete TDN.bo[e.d.id]; } } TDN.bo.xong = 1; }
-  const H = nha1(), T = TDN;
-  // Chọn món lâu chưa dùng nhất trong số món đang mùa và không trùng nguyên liệu trong ngày
-  const chon = (D, ds, co, lan) => { let A = ds.filter(x => ngon(x, D) && !(T.bo[x.id] <= D)); if (!A.length) A = ds; const B = A.filter(x => !x.x.some(k => co.includes(k))); if (B.length) A = B; return A.map((x, i) => [T.dung[lan + x.id] ?? '', i, x]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])[0][2]; };
-  while (T.cuoi < t) {
-    const D = T.cuoi = addDays(T.cuoi, 1), th = dateOf(D).getDay(), O = T.doi[D] || {}, a = amLich(D), chay = H.chay && [1, 15].includes(a.d);
-    // Món chính chọn trước; canh, rau tránh trùng
-    let ds = chay ? CHAY.man : MONAN.filter(x => x.loai === TUAN[th]);
-    // Thứ Tư đổi vị: tuần bò, tuần cá biển hoặc mực, xen kẽ nhau
-    if (!chay && TUAN[th] === 'doi') { const w = Math.round((dateOf(D) - dateOf(GOC)) / 6048e5); ds = DOI.filter(x => (kyCua(x) === 'bo') === (w % 2 === 0)); }
-    const man = MONID[O.man] || chon(D, ds, [], ''), dam = 'dam_' + (man.loai === 'khac' ? 'tom' : man.loai);
-    const canh = MONID[O.canh] || chon(D, chay ? CHAY.canh : CANH, [...man.x, dam], ''), dsRau = chay ? RAU.filter(x => !x.mua.some(m => m.g === 't')) : RAU, du = dsRau.filter(x => ngon(x, D) && rauCua(man) + rauCua(canh) + rauCua(x) >= 240 && ![...man.x, ...canh.x].some(k => x.x.includes(k))), rau = MONID[O.rau] || chon(D, du.length ? du : dsRau, [...man.x, ...canh.x], ''); // ít nhất 240 g rau củ mỗi người
-    const ky = kyCua(man), rieng = ky && H.kieng.includes(ky) ? MONID[O.rieng] || chon(D, RIENG, [], '') : null;
-    const Q = QUA.filter(q => q.thang.includes(+D.slice(5, 7))), qua = QUA.find(q => q.n === O.qua) || Q.map((q, i) => [T.dung['q' + q.n] ?? '', i, q]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])[0][2];
-    for (const x of [man, canh, rau, rieng]) if (x) T.dung[x.id] = D; T.dung['q' + qua.n] = D;
-    T.D[D] = { ngay: D, man, canh, rau, rieng, qua, ky, chay };
-  }
-  return T.D[t] || { ...thucDon(GOC), ngay: t };
+  const O = soMon().doi[t] || {}, H = nha1(), a = amLich(t), chay = H.chay && [1, 15].includes(a.d), T = { ngay: t, chay, ky: null, rieng: null };
+  for (const o of BUOC) T[o] = MONID[O[o]] || null;
+  T.ky = T.man && kyCua(T.man); if (T.ky && H.kieng.includes(T.ky)) T.rieng = MONID[O.rieng] || RIENG[ngaySo(t) % RIENG.length];
+  const Q = QUA.filter(q => q.thang.includes(+t.slice(5, 7))); T.qua = QUA.find(q => q.n === O.qua) || Q[ngaySo(t) % Q.length];
+  T.buoc = BUOC.find(o => !T[o]) || null; T.du = !T.buoc; return T;
+}
+// Hai món cùng một thứ rau, hoặc món mặn và canh cùng một loại thịt cá, thì không để chung một ngày
+const damTag = x => ({ ca: 'dam_ca', heo: 'dam_heo', ga: 'dam_ga' }[x.loai] || (/^bien/.test(x.id) ? 'dam_ca' : /^Tôm|^Tép/.test(x.n) ? 'dam_tom' : ''));
+const trungNhau = (a, b) => { const A = [...a.x, damTag(a)], B = [...b.x, damTag(b)]; return A.some(k => k && B.includes(k)); };
+// Xếp món cho một bước: đủ chất trước, rồi tới món lâu chưa ăn. Trả về cả danh sách, màn hình lấy mỗi lần 3 món.
+function goiMon(t, o) {
+  const S = soMon(), T = thucDon(t), kho = o === 'man' ? T.chay ? CHAY.man : MONAN : o === 'canh' ? T.chay ? CHAY.canh : CANH : o === 'rieng' ? RIENG : T.chay ? RAU.filter(x => !x.mua.some(m => m.g === 't')) : RAU;
+  const gan = {}; let gannhom = {}, doiGan = false;
+  for (const [d, O] of Object.entries(S.doi)) { if (d === t) continue; const c = Math.abs(cachNhau(d, t)); for (const k of [...BUOC, 'rieng']) if (O[k]) gan[O[k]] = Math.min(gan[O[k]] ?? 999, c); const m = MONID[O.man]; if (m) { gannhom[m.loai] = Math.min(gannhom[m.loai] ?? 999, c); if (m.loai === 'doi' && c <= CACHNGAY) doiGan = true; } }
+  const khac = BUOC.filter(k => k !== o && T[k]).map(k => T[k]), them = Object.fromEntries(themMon().map(([x, w]) => [x.id, w]));
+  const lan = x => hash(t + x.id), loc = [x => ngon(x, t) && !S.bo[x.id], x => T[o]?.id !== x.id, x => (gan[x.id] ?? 999) > CACHNGAY && !(x.loai === 'doi' && doiGan), x => o === 'rieng' || !khac.some(y => trungNhau(x, y))];
+  let L = kho.filter(x => loc.every(f => f(x))); if (L.length < 3) { const R1 = kho.filter(x => loc.slice(0, 3).every(f => f(x)) && !L.includes(x)); L = [...L, ...R1]; } if (!L.length) L = kho.filter(x => T[o]?.id !== x.id);
+  // Phần chưa chọn thì tính tạm: món xào 3 g đạm và 140 g rau, canh 5 g đạm và 150 g rau
+  const xaoRoi = T.man && /xào/.test(T.man.n), diem = x => {
+    const co = k => k === o || T[k], dam = 13 + damCua(x) + khac.reduce((a, y) => a + damCua(y), 0) + (co('rau') ? 0 : 3) + (co('canh') ? 0 : 5), rau = rauCua(x) + khac.reduce((a, y) => a + rauCua(y), 0) + (co('rau') ? 0 : 140) + (co('canh') ? 0 : 150);
+    return (o !== 'rieng' && (dam < 38 || rau < 240) ? 100 : 0) + (o === 'rau' && /xào/.test(x.n) === !!xaoRoi ? 20 : 0) + (o === 'man' && gannhom[x.loai] === 1 ? 5 : 0) + ((gan[x.id] ?? 999) < 14 ? 3 : (gan[x.id] ?? 999) < 28 ? 1 : 0) - (them[x.id] ? 50 : 0);
+  };
+  const xep = A => A.map(x => [diem(x), lan(x), x]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(x => x[2]);
+  if (o !== 'man' || T.chay) return xep(L);
+  // Món mặn: ba món mỗi lần là ba kiểu khác nhau (cá; heo, gà; tôm, trứng, bò...)
+  const nhom = [x => x.loai === 'ca', x => ['heo', 'ga'].includes(x.loai), x => ['khac', 'doi'].includes(x.loai)].map(f => xep(L.filter(f))), kq = [];
+  while (nhom.some(A => A.length)) for (const A of nhom) if (A.length) kq.push(A.shift());
+  const mong = kq.filter(x => them[x.id]).slice(0, 2); return [...mong, ...kq.filter(x => !mong.includes(x))];
 }
 // Danh sách đi chợ: cộng dồn cùng một thứ, nhân theo số người ăn
 const DVI = { 'Trứng gà': 'trứng', 'Đậu hũ': 'miếng', 'Nước dừa tươi': 'trái' };
@@ -74,28 +90,42 @@ const thangBe = () => { const s = nha1().sinh; if (!/^\d{4}-\d\d$/.test(s)) retu
 const themMon = () => { const o = {}; for (const e of sortEV()) if (e.kid === '*' && e.t === 'them' && e.d.date >= addDays(ymd(), -10) && MONID[e.d.id]) { if (e.d.v) (o[e.d.id] ??= {})[e.d.w] = 1; else if (o[e.d.id]) delete o[e.d.id][e.d.w]; } return Object.entries(o).map(([id, w]) => [MONID[id], Object.keys(w)]).filter(x => x[1].length); };
 
 // ----- Màn hình cơm nhà -----
-let NGAY = null, DOIO = null;
+let NGAY = null, DOIO = null, TRANG = 0, TATCA = false;
 const ngayCom = () => NGAY || (new Date().getHours() >= 13 ? addDays(ymd(), 1) : ymd());
 const nhanNgay = t => t === ymd() ? 'Hôm nay' : t === addDays(ymd(), 1) ? 'Ngày mai' : dayVN(t);
 const choTick = t => { const c = LS.get('cho', {}); return c.d === t ? c.l : []; };
-const OMON = { man: 'Món mặn', canh: 'Canh', rau: 'Rau', qua: 'Trái cây' };
-function monHtml(T, o, sua) {
+const OMON = { man: 'Món mặn', rau: 'Món xào', canh: 'Món canh', qua: 'Trái cây', rieng: 'Phần riêng' };
+const tenO = o => o === 'rieng' ? `Phần riêng của ${h(nameOf('n'))}` : OMON[o];
+// Món đã chọn. Cách nấu chỉ có ở món lạ và chỉ hiện khi bấm.
+function monHtml(T, o) {
   const x = T[o]; if (!x) return '';
-  return `<article class="mon"><small>${o === 'rieng' ? `Phần riêng của ${h(nameOf('n'))}` : OMON[o]}</small><h3>${h(x.n)}</h3>${x.lam ? `<details><summary>Cách nấu</summary><ol>${x.lam.map(s => `<li>${h(s)}</li>`).join('')}</ol></details>` : ''}${sua ? `<button class="btn alt" data-ob="doi" data-o="${o}">Đổi món</button>` : ''}</article>`;
+  return `<article class="mon"><small>${tenO(o)}</small><h3>${h(x.n)}</h3>${x.lam ? `<details><summary>Cách nấu</summary><ol>${x.lam.map(s => `<li>${h(s)}</li>`).join('')}</ol></details>` : ''}<button class="btn alt" data-ob="doi" data-o="${o}">Chọn lại</button></article>`;
 }
+// Thứ chính phải mua mà tên món chưa nói
+const chinhCua = x => x.mua.filter(m => m.q && m.g !== 'k').sort((a, b) => (a.g === 't' ? 0 : 1) - (b.g === 't' ? 0 : 1) || b.q - a.q).slice(0, 3).map(m => m.t.toLowerCase()).filter(t => !x.n.toLowerCase().includes(t.replace(/ (cắt khoanh|chặt miếng|nguyên con)$/, ''))).join(', ');
+// Ba món cho một bước
+function chonHtml(T, o) {
+  const t = T.ngay, M = +t.slice(5, 7), nut = (id, n, s, tag) => `<button data-ob="chon" data-o="${o}" data-id="${h(id)}"><b>${h(n)}</b>${s ? `<span>${s}</span>` : ''}${tag ? `<em>${tag}</em>` : ''}</button>`;
+  if (o === 'qua') return `<div class="tops goi3">${QUA.filter(q => q.thang.includes(M)).map(q => nut(q.n, q.n, 'Đang mùa')).join('')}</div>`;
+  const them = Object.fromEntries(themMon().map(([x, w]) => [x.id, w])), L = goiMon(t, o), so3 = Math.ceil(L.length / 3), p = TRANG % so3, A = TATCA ? L : L.slice(p * 3, p * 3 + 3);
+  const tag = x => them[x.id] ? `${them[x.id].map(y => h(nameOf(y))).join(', ')} đang thèm` : kyCua(x) && nha1().kieng.includes(kyCua(x)) ? `Có thêm phần riêng cho ${h(nameOf('n'))}` : x.lam ? 'Món lạ, có chỉ cách nấu' : x.thang ? 'Đang mùa' : '';
+  return `<div class="tops goi3">${A.map(x => nut(x.id, x.n, h(chinhCua(x)), tag(x))).join('')}</div><p class="row">${TATCA || so3 < 2 ? '' : '<button class="btn alt" data-ob="trang">Coi 3 món khác</button>'}${TATCA ? '' : `<button class="x" data-ob="tatca">Coi hết ${L.length} món</button>`}</p>`;
+}
+const NHACBUOC = { man: 'Chọn món mặn', rau: 'Chọn món xào', canh: 'Chọn món canh' };
 function doiHtml(T) {
-  const o = DOIO, t = T.ngay, M = +t.slice(5, 7);
-  const nut = (id, n, s) => `<button data-ob="chon" data-id="${h(id)}"><b>${h(n)}</b>${s ? `<span>${h(s)}</span>` : ''}</button>`;
-  const ten = { ca: 'Cá đồng, cá nuôi', heo: 'Thịt heo', ga: 'Gà', khac: 'Tôm, trứng, đậu hũ', doi: 'Bò, mực, cá biển' }, mua = (a, b) => ngon(b, t) - ngon(a, t);
-  const ds = L => `<div class="tops">${[...L].sort(mua).map(x => nut(x.id, x.n, ngon(x, t) ? '' : 'Tháng này khó mua')).join('')}</div>`;
-  return `<button class="x" data-ob="thoi">Thôi, giữ món cũ</button><h1>Đổi ${o === 'rieng' ? 'phần riêng' : OMON[o].toLowerCase()}</h1>${o === 'man' ? Object.keys(ten).map(k => `<h2>${ten[k]}</h2>${ds(MONAN.filter(x => x.loai === k))}`).join('') : o === 'qua' ? `<div class="tops">${[...QUA].sort((a, b) => b.thang.includes(M) - a.thang.includes(M)).map(q => nut(q.n, q.n, q.thang.includes(M) ? 'Đang mùa' : 'Trái mùa')).join('')}</div>` : ds({ canh: CANH, rau: RAU, rieng: RIENG }[o])}
-  <h2>Không muốn gặp lại món này</h2><p>${h(T[o].n)} sẽ không được gợi ý nữa.</p>${o === 'qua' ? '' : `<button class="btn alt" data-ob="bo" data-id="${T[o].id}">Đừng gợi ý ${h(T[o].n)} nữa</button>`}`;
+  const o = DOIO, x = T[o];
+  return `<button class="x" data-ob="thoi">Thôi, giữ món cũ</button><h1>Đổi ${o === 'rieng' ? 'phần riêng' : OMON[o].toLowerCase()}</h1><p>Đang chọn: <b>${h(x?.n || '')}</b></p>${chonHtml(T, o)}${o === 'qua' || !x ? '' : `<p><button class="x" data-ob="bo" data-id="${x.id}">Đừng gợi ý ${h(x.n.toLowerCase())} nữa</button></p>`}`;
+}
+// Mấy bữa trước nhà đã ăn gì
+function daAn() {
+  const L = []; for (let i = 1; i <= 7; i++) { const T = thucDon(addDays(ymd(), -i)); if (T.man) L.push(`<li><b>${dayVN(T.ngay)}:</b> ${h([T.man, T.rau, T.canh].filter(Boolean).map(x => x.n).join(', '))}</li>`); }
+  return L.length ? `<details><summary>Một tuần nay đã ăn gì</summary><ul class="cb">${L.join('')}</ul></details>` : '';
 }
 function beHtml(T) {
   const H = nha1(), a = thangBe(), B = h(H.be); if (!H.coBe || a >= 60) return '';
   const lon = a >= 36, tuKy = T.rieng && (T.ky === 'muc' || !T.man.be), ngayso = Math.round(dateOf(T.ngay) / 864e5);
   const phu = PHU[ngayso % PHU.length];
-  return `<section class="note be"><h2>Phần của ${B}</h2><p><b>Trưa và chiều:</b> ${lon ? 'cơm mềm' : 'cơm nát'}, khoảng 3/4 tới 1 chén nhỏ mỗi bữa, đủ thịt cá, rau và chút dầu ăn.</p><ul><li><b>Món mặn:</b> ${h(tuKy ? T.rieng.be : T.man.be)}.</li><li><b>Canh, rau:</b> ${h(T.canh.be)}.</li><li><b>Trái cây (${h(T.qua.n.toLowerCase())}):</b> ${h(T.qua.be)}.</li><li><b>Bữa phụ:</b> ${phu}, thêm 1 tới 2 ly sữa trong ngày.</li></ul><p><b>Luôn nhớ:</b> múc phần của bé ra trước khi nêm. Sờ lại từng miếng cá, thịt cho hết xương. Không cho bé ăn đậu phộng nguyên hạt, kẹo cứng, trái tròn trơn còn nguyên. Bé ngồi yên ăn, có người lớn ngồi cạnh. Món mới thì cho một chút rồi coi có nổi mẩn không.</p>${a == null ? '' : `<p class="muted">${B} đang ${a} tháng tuổi.</p>`}</section>`;
+  return `<section class="note be"><h2>Phần của ${B}</h2><p><b>Trưa và chiều:</b> ${lon ? 'cơm mềm' : 'cơm nát'}, khoảng 3/4 tới 1 chén nhỏ mỗi bữa, đủ thịt cá, rau và chút dầu ăn.</p><ul><li><b>Món mặn:</b> ${h(tuKy ? T.rieng.be : T.man.be)}.</li><li><b>Canh:</b> ${h(T.canh.be)}.</li><li><b>Món xào:</b> ${h(T.rau.be)}.</li><li><b>Trái cây (${h(T.qua.n.toLowerCase())}):</b> ${h(T.qua.be)}.</li><li><b>Bữa phụ:</b> ${phu}, thêm 1 tới 2 ly sữa trong ngày.</li></ul><p><b>Luôn nhớ:</b> múc phần của bé ra trước khi nêm. Sờ lại từng miếng cá, thịt cho hết xương. Không cho bé ăn đậu phộng nguyên hạt, kẹo cứng, trái tròn trơn còn nguyên. Bé ngồi yên ăn, có người lớn ngồi cạnh. Món mới thì cho một chút rồi coi có nổi mẩn không.</p>${a == null ? '' : `<p class="muted">${B} đang ${a} tháng tuổi.</p>`}</section>`;
 }
 function choHtml(T) {
   const L = diCho(T), t = T.ngay, tick = choTick(t), nh = [['t', 'Thịt, cá, trứng'], ['r', 'Rau, củ'], ['q', 'Trái cây'], ['k', 'Coi ở nhà còn không']];
@@ -105,24 +135,24 @@ function choHtml(T) {
   <p class="muted">Gạo nấu hai bữa: khoảng ${so(nha1().nguoi * 0.18)} kg. Lượng này là ước tính, nhà ăn nhiều hay ít hơn thì chỉnh số người ở cuối trang.</p>`;
 }
 function comBa() {
-  const t = ngayCom(), T = thucDon(t), D = duChat(T), H = nha1(), X = themMon(); if (DOIO) return doiHtml(T);
+  const t = ngayCom(), T = thucDon(t), H = nha1(); if (DOIO) return doiHtml(T);
+  const D = duChat(T), b = BUOC.indexOf(T.buoc);
   return `<div class="tabs small ba hai">${[ymd(), addDays(ymd(), 1)].map(x => `<button data-ob="ngay" data-id="${x}" aria-pressed="${x === t}">${nhanNgay(x)}</button>`).join('')}</div>
   <h1>${nhanNgay(t)} nấu gì</h1><p>${dayVN(t)} ${dm(t)}, ${amNoi(t)} âm lịch. Trưa và chiều ăn cùng thực đơn.${T.chay ? ' Hôm nay ăn chay.' : ''}</p>
-  ${['man', 'rieng', 'canh', 'rau', 'qua'].map(o => monHtml(T, o, 1)).join('')}
-  ${T.rieng ? `<p class="reply">Món mặn có ${KYMON[T.ky]}, nên có thêm một phần ${h(T.rieng.n.toLowerCase())}. Danh sách chợ đã tính sẵn.</p>` : ''}
-  ${X.length ? `<section class="note"><b>Cả nhà đang thèm</b>${X.map(([x, w]) => `<p class="line"><span>${h(x.n)} <small>(${w.map(y => h(nameOf(y))).join(', ')})</small></span><button class="btn alt" data-ob="them2" data-id="${x.id}">Nấu ${nhanNgay(t).toLowerCase()}</button></p>`).join('')}</section>` : ''}
-  ${choHtml(T)}
+  ${['man', 'rieng', 'rau', 'canh', ...(T.du ? ['qua'] : [])].map(o => monHtml(T, o)).join('')}
+  ${T.buoc ? `<section class="chonmon"><small>Bước ${b + 1} trong 3</small><h2>${NHACBUOC[T.buoc]}</h2>${b ? `<p>Mấy món này hợp với ${h(T.man.n.toLowerCase())}, đủ chất cho cả nhà.</p>` : ''}${chonHtml(T, T.buoc)}<p><button class="x" data-ob="giup">Chọn giúp luôn${b ? ' phần còn lại' : ''}</button></p></section>` : `${choHtml(T)}
   ${beHtml(T)}
-  <h2>Nấu sao cho kịp</h2><ol class="buoc"><li>Đi chợ về rửa rau, ướp thịt cá.</li><li>Kho hoặc hấp món mặn trước, vì lâu nhất.</li><li>Nấu canh, múc phần của bé ra rồi mới nêm.</li><li>Xào hoặc luộc rau sau cùng, vừa đủ bữa trưa. Rau buổi chiều để dành nấu mới.</li><li>Món mặn, canh cho bữa chiều múc riêng ra hộp, nguội bớt thì cất tủ lạnh trong vòng 2 tiếng. Chiều nấu sôi lại.</li></ol>
-  <section class="note"><b>Có đủ chất không?</b><p>Mỗi người được khoảng ${D.dam} g đạm${D.damRieng ? ` (phần riêng ${D.damRieng} g)` : ''}, ${D.rau} g rau củ và ${D.qua} g trái cây từ hai bữa này, chưa tính bữa sáng. Người lớn nên ăn ít nhất 400 g rau và trái cây một ngày, muối dưới 5 g. Nêm nhạt, để chén nước mắm riêng, ai cần thì chấm. Các cháu đang lớn thì thêm sữa hoặc sữa chua mỗi ngày.</p></section>
+  <section class="note"><b>Có đủ chất không?</b><p>Mỗi người được khoảng ${D.dam} g đạm${D.damRieng ? ` (phần riêng ${D.damRieng} g)` : ''}, ${D.rau} g rau củ và ${D.qua} g trái cây từ hai bữa này, chưa tính bữa sáng. Nêm nhạt, để chén nước mắm riêng, ai cần thì chấm. Đồ ăn chiều múc riêng ra, nguội bớt thì cất tủ lạnh trong vòng 2 tiếng, chiều nấu sôi lại.</p></section>`}
+  ${daAn()}
   <details class="caicom"><summary>Số người ăn, ${h(H.be)}, món không ăn</summary>${formNha()}${boHtml()}</details>`;
 }
-const boHtml = () => { const L = Object.keys(TDN.bo || {}).filter(k => MONID[k]); return L.length ? `<p><b>Món đã bảo đừng gợi ý</b></p><div class="chips">${L.map(k => `<button class="chip" data-ob="bolai" data-id="${k}">Gợi ý lại ${h(MONID[k].n.toLowerCase())}</button>`).join('')}</div>` : ''; };
+const boHtml = () => { const L = Object.keys(soMon().bo).filter(k => MONID[k]); return L.length ? `<p><b>Món đã bảo đừng gợi ý</b></p><div class="chips">${L.map(k => `<button class="chip" data-ob="bolai" data-id="${k}">Gợi ý lại ${h(MONID[k].n.toLowerCase())}</button>`).join('')}</div>` : ''; };
 const formNha = () => { const H = nha1(); return `<form data-f="obnha" class="form"><div class="f2"><p><label for="on1">Số người ăn cơm (không tính em bé)</label><select id="on1">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15].map(n => `<option ${n === H.nguoi ? 'selected' : ''}>${n}</option>`).join('')}</select></p><p><label for="on2">Tên em bé ở nhà</label><input id="on2" maxlength="20" autocomplete="off" value="${H.be === 'Em bé' ? '' : h(H.be)}"></p><p><label for="on3">Tháng sinh của bé</label><input id="on3" type="month" value="${h(H.sinh)}" placeholder="2025-06"></p><p><label for="on4">Có phần cho em bé</label><select id="on4"><option value="1">Có</option><option value="0" ${H.coBe ? '' : 'selected'}>Không</option></select></p><p><label for="on5">Ăn chay rằm, mùng một</label><select id="on5"><option value="0">Không</option><option value="1" ${H.chay ? 'selected' : ''}>Có</option></select></p></div><p><b>${h(nameOf('n'))} không ăn</b> (hôm có món này sẽ có phần riêng)</p>${Object.entries(KYMON).map(([k, n]) => `<label class="ck"><input type="checkbox" id="ok-${k}" ${H.kieng.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}<button class="btn">Lưu</button></form>`; };
+const monPhu = T => [T.rau, T.canh, T.rieng].filter(Boolean).map(x => x.n).join(', ') + (T.du ? `. Tráng miệng ${T.qua.n.toLowerCase()}.` : '');
 // Cả nhà xem thực đơn và nói mình thèm món gì
 function comNha() {
   const w = me(), T = thucDon(ymd()), M = thucDon(addDays(ymd(), 1)), X = themMon(), cua = X.filter(x => x[1].includes(w)).map(x => x[0].id);
-  const o = T => `<article class="mis"><small>${nhanNgay(T.ngay)}, ${dayVN(T.ngay).toLowerCase()}</small><h3>${h(T.man.n)}</h3><p>${h(T.canh.n)}, ${h(T.rau.n.toLowerCase())}. Tráng miệng ${h(T.qua.n.toLowerCase())}.${T.rieng ? ` Có thêm ${h(T.rieng.n.toLowerCase())}.` : ''}</p></article>`;
+  const o = T => `<article class="mis"><small>${nhanNgay(T.ngay)}, ${dayVN(T.ngay).toLowerCase()}</small>${T.man ? `<h3>${h(T.man.n)}</h3><p>${h(monPhu(T))}</p>` : `<p>${h(nameOf('n'))} chưa chọn món. Thèm gì thì nói liền đi.</p>`}</article>`;
   const ds = MONAN.filter(x => ngon(x, ymd()));
   return `<h2 class="dau">Cơm nhà</h2><div class="mlist">${o(T)}${o(M)}</div><h2>Đang thèm món gì?</h2><p>Chọn món, ${h(nameOf('n'))} sẽ thấy lúc lên thực đơn.</p>${X.length ? `<p class="reply">Đang được mong: ${X.map(([x, y]) => `${h(x.n)} (${y.map(z => h(nameOf(z))).join(', ')})`).join('; ')}.</p>` : ''}<div class="chips">${ds.map(x => `<button class="chip ${cua.includes(x.id) ? 'on' : ''}" aria-pressed="${cua.includes(x.id)}" data-ob="them" data-id="${x.id}">${h(x.n)}</button>`).join('')}</div>`;
 }
@@ -180,7 +210,7 @@ const MEO = [
   ['Ngồi coi tivi lâu thì đứng dậy giữa chừng', 'Hết một tập phim, đi một vòng trong nhà, uống miếng nước. Ngồi lâu quá không tốt cho người lớn tuổi.', 'NHS', 'https://www.nhs.uk/live-well/exercise/exercise-guidelines/physical-activity-guidelines-older-adults/'],
   ['Hấp, luộc nhiều hơn chiên', 'Bỏ bớt da, mỡ, nội tạng. Dầu chiên rồi đừng dùng lại. Gừng, tỏi, hành làm món nhạt vẫn thơm.', 'Vinmec', 'https://www.vinmec.com/vie/bai-viet/goi-y-thuc-don-cho-nguoi-bi-benh-mach-vanh-vi'],
 ];
-const soNgay = () => Math.round((dateOf(ymd()) - dateOf(GOC)) / 864e5);
+const soNgay = () => Math.round((dateOf(ymd()) - dateOf('2026-12-21')) / 864e5);
 const meoHtml = w => { const x = MEO[(soNgay() + (w === 'n' ? 5 : 0)) % MEO.length]; return `<section class="note"><small>Nhớ một điều</small><h3>${x[0]}</h3><p>${x[1]}</p><p class="srcs">Theo <a href="${x[3]}" target="_blank" rel="noopener noreferrer">${x[2]}</a></p></section>`; };
 
 // ----- Cây cảnh -----
@@ -218,7 +248,7 @@ function laoHtml() {
   const lan1 = LS.get('laobiet_' + w, 0) ? '' : `<section class="note"><b>Nói trước để ${N} biết</b><p>Thuốc, huyết áp và chuyện trong người ghi ở đây thì ba mẹ của các cháu xem được, để còn chăm. Các cháu không thấy.</p><button class="btn" data-ob="biet">Biết rồi</button></section>`;
   const nhanh = `${thuocHtml(w)}${camHtml(w)}`;
   const than = t === 'nha' ? nhaHtml() : t === 'khoe' ? khoeLao(w) : t === 'cay' ? cayHtml() : t === 'nghe' ? ngheHtml(w) : w === 'n' ? (DOIO ? comBa() : `${dau}${lan1}${nhanh}${comBa()}${viecHtml(w)}${meoHtml(w)}`)
-    : `${dau}${lan1}${nhanh}${viecHtml(w)}<article class="mon"><small>Cơm nhà hôm nay</small><h3>${h(T.man.n)}</h3><p>${h(T.canh.n)}, ${h(T.rau.n.toLowerCase())}, tráng miệng ${h(T.qua.n.toLowerCase())}.</p></article>${nhaTiles()}${meoHtml(w)}${goiHtml()}`;
+    : `${dau}${lan1}${nhanh}${viecHtml(w)}<article class="mon"><small>Cơm nhà hôm nay</small>${T.man ? `<h3>${h(T.man.n)}</h3><p>${h(monPhu(T))}</p>` : `<p>${h(nameOf('n'))} chưa chọn món.</p>`}</article>${nhaTiles()}${meoHtml(w)}${goiHtml()}`;
   return `<div class="par lao"><header><p class="me">${ava(w)}<span><b>${N}</b></span></p>${nutRa}</header>${than}<nav>${LTAB[w].map(([k, n, p]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${p}"/></svg>${n}${k === 'nha' ? `<span class="bdg">${huyHieu()}</span>` : ''}</button>`).join('')}</nav></div>`;
 }
 
@@ -262,7 +292,7 @@ function laoBaMe() {
   ${W.th.length ? `<h2>Thuốc hôm nay</h2><p>${W.th.map(([k]) => `<span class="chip ${N0.uong[k] ? 'on' : ''}">Thuốc ${GIO[k][0]}: ${N0.uong[k] ? `uống lúc ${hm(N0.uong[k])}` : 'chưa bấm'}</span>`).join(' ')}</p>${W.th.some(([k]) => !N0.uong[k]) && family()['pin_' + w] ? `<button class="btn" data-ob="nhac">Nhắc ${N} uống thuốc</button>` : ''}` : ''}
   <h2>7 ngày qua</h2><p>${W.cam.length ? W.cam.map(([d, c]) => `<span class="chip">${dayVN(d)}: ${CAM[c].toLowerCase()}</span>`).join(' ') : 'Chưa ghi trong người thế nào.'}</p><p>${v.length ? v.map(([i, n]) => `<span class="chip">${n}: ${W.viec[i]} ngày</span>`).join(' ') : 'Chưa ghi việc làm trong ngày.'}</p>${haBang(w, 20)}
   <h2>Cả nhà vui với ông bà</h2><p>${h(g[1])}</p>
-  ${w === 'n' ? `<h2>Cơm nhà</h2>${[0, 1].map(i => { const T = thucDon(addDays(ymd(), i)), D = duChat(T); return `<p><b>${nhanNgay(T.ngay)}:</b> ${h([T.man, T.rieng, T.canh, T.rau].filter(Boolean).map(x => x.n).join(', '))}, ${h(T.qua.n.toLowerCase())}. Mỗi người khoảng ${D.dam} g đạm, ${D.rau + D.qua} g rau và trái cây.</p>`; }).join('')}<details><summary>Số người ăn, em bé, món không ăn</summary>${formNha()}</details>` : ''}
+  ${w === 'n' ? `<h2>Cơm nhà</h2>${[0, 1].map(i => { const T = thucDon(addDays(ymd(), i)), D = duChat(T); return `<p><b>${nhanNgay(T.ngay)}:</b> ${T.man ? `${h([T.man, T.rieng, T.rau, T.canh].filter(Boolean).map(x => x.n).join(', '))}.${T.du ? ` Mỗi người khoảng ${D.dam} g đạm, ${D.rau + D.qua} g rau và trái cây.` : ''}` : 'chưa chọn món.'}</p>`; }).join('')}${daAn()}<details><summary>Số người ăn, em bé, món không ăn</summary>${formNha()}</details>` : ''}
   <details><summary>Thuốc và ngày tái khám của ${N}</summary>${thuocForm(w)}</details><details><summary>Ghi huyết áp giúp ${N}</summary>${haForm(w)}</details>
   <details><summary>Số điện thoại để ông bà bấm gọi</summary><form data-f="obsdt" class="form"><div class="f2">${['b', 'm'].map(x => `<p><label for="dt-${x}">${h(nameOf(x))}</label><input id="dt-${x}" type="tel" autocomplete="off" pattern="[0-9+ ]{8,15}" value="${h(Hn.sdt[x])}"></p>`).join('')}</div><button class="btn">Lưu số</button></form></details>
   <p class="muted">Các con không thấy trang này. ${N} biết ba mẹ xem được.</p>`;
@@ -291,19 +321,24 @@ function baoLao(e) {
   return null;
 }
 
+// Ghi món đã chọn; ai đang thèm món đó thì coi như đã được chiều
+function chonMon(o, id) { emit('*', 'mon', { ngay: ngayCom(), o, id, w: me() }); for (const [x, y] of themMon()) if (x.id === id) y.forEach(z => emit('*', 'them', { w: z, id, v: 0 })); }
+
 // ----- Nút bấm, biểu mẫu. Trả về true nếu đã xử lý -----
 const veLai = () => { const y = scrollY; render(); scrollTo(0, y); };
 function laoClick(d, b) {
   const a = d.ob; if (!a) return false; const w = me(); if (!w || (adult ? !parentOk : unlocked !== kid)) return true;
   if (a === 'them') { const co = themMon().some(([x, y]) => x.id === d.id && y.includes(w)); emit('*', 'them', { w, id: d.id, v: co ? 0 : 1 }); veLai(); return true; }
   const T = () => thucDon(ngayCom()), ba = w === 'n';
-  if (ba && a === 'ngay') { NGAY = d.id; DOIO = null; veLai(); return true; }
-  if (ba && a === 'doi') { DOIO = d.o; render(); scrollTo(0, 0); return true; }
-  if (ba && a === 'thoi') { DOIO = null; render(); scrollTo(0, 0); return true; }
-  if (ba && a === 'chon') { emit('*', 'mon', { ngay: ngayCom(), o: DOIO, id: d.id, w }); DOIO = null; toast('Đã đổi món, danh sách chợ cũng đổi theo'); render(); scrollTo(0, 0); return true; }
-  if (ba && a === 'bo') { const x = MONID[d.id], ngay = ngayCom(), o = DOIO; emit('*', 'boqua', { id: d.id, v: 1, date: ymd(), w }); DOIO = null; if (TDN.doi?.[ngay]?.[o]) emit('*', 'mon', { ngay, o, id: null, w }); toast(`Từ nay không gợi ý ${x.n.toLowerCase()} nữa`); render(); scrollTo(0, 0); return true; }
+  if (ba && a === 'ngay') { NGAY = d.id; DOIO = null; TRANG = 0; TATCA = false; veLai(); return true; }
+  if (ba && a === 'doi') { DOIO = d.o; TRANG = 0; TATCA = false; render(); scrollTo(0, 0); return true; }
+  if (ba && a === 'thoi') { DOIO = null; TATCA = false; render(); scrollTo(0, 0); return true; }
+  if (ba && a === 'trang') { TRANG++; veLai(); return true; }
+  if (ba && a === 'tatca') { TATCA = true; veLai(); return true; }
+  if (ba && a === 'chon') { chonMon(d.o, d.id); const doi = DOIO; DOIO = null; TRANG = 0; TATCA = false; render(); const x = T(); if (doi || x.du) { if (x.du) toast(doi ? 'Đã đổi, danh sách chợ cũng đổi theo' : 'Xong thực đơn, coi danh sách đi chợ ở dưới nha'); scrollTo(0, 0); } else document.querySelector('.chonmon')?.scrollIntoView({ block: 'start' }); return true; }
+  if (ba && a === 'giup') { for (const o of BUOC) if (!T()[o]) { const x = goiMon(ngayCom(), o)[0]; if (x) chonMon(o, x.id); } TRANG = 0; TATCA = false; render(); scrollTo(0, 0); toast('Chọn xong rồi, món nào không ưng thì bấm Chọn lại'); return true; }
+  if (ba && a === 'bo') { const x = MONID[d.id], o = DOIO; emit('*', 'boqua', { id: d.id, v: 1, w }); emit('*', 'mon', { ngay: ngayCom(), o, id: null, w }); DOIO = null; TRANG = 0; toast(`Từ nay không gợi ý ${x.n.toLowerCase()} nữa`); render(); scrollTo(0, 0); return true; }
   if (ba && a === 'bolai') { emit('*', 'boqua', { id: d.id, v: 0, w }); veLai(); return true; }
-  if (ba && a === 'them2') { emit('*', 'mon', { ngay: ngayCom(), o: 'man', id: d.id, w }); for (const [x, y] of themMon()) if (x.id === d.id) y.forEach(z => emit('*', 'them', { w: z, id: d.id, v: 0 })); toast('Đã đưa vào thực đơn'); render(); return true; }
   if (a === 'cho') { const t = ngayCom(), L = choTick(t); LS.set('cho', { d: t, l: L.includes(d.id) ? L.filter(x => x !== d.id) : [...L, d.id] }); veLai(); return true; }
   if (a === 'doccho') { sayVN(diCho(T()).filter(m => m.g !== 'k').map(m => `${m.t}${luong(m) ? ', ' + luong(m).replace('kg', 'ký').replace(' g', ' gam') : ''}`).join('. ')); return true; }
   if (a === 'lw' && !laLao(w)) { lw = d.id; render(); return true; }
