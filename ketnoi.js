@@ -20,11 +20,12 @@ const STICKER = [['Yêu cả nhà', () => squishy(0)], ['Giỏi quá!', () => me
 // ----- Trò chuyện -----
 const CH = { panel: null, open: null, n: 60, draft: '', to: null };
 let ST = { key: '', items: [], tha: {}, phieu: {} };
-// Tin nhắn và thành tích nằm chung một dòng thời gian để cả nhà chúc mừng nhau ngay tại chỗ
+// Tin nhắn (items) và tin vui của nhà (tin) tách riêng: ô chat chỉ để nói chuyện, ai đạt gì thì nằm ở mục Tin nhà.
+// Mỗi tin: k là loại (huy, khen, vui, thang, nho), w là người được nhắc tới, null là chuyện chung cả nhà.
 function stream() {
   const key = EV.length + (EV[EV.length - 1]?.id || ''); if (ST.key === key) return ST;
-  const items = [], tha = {}, phieu = {}, by = {}, once = new Set();
-  const sys = (e, w, text, big) => items.push({ id: e.id, ts: e.ts, w, sys: text, big });
+  const items = [], tin = [], tha = {}, phieu = {}, by = {}, once = new Set();
+  const bao = (e, w, k, x) => tin.push({ id: e.id, ts: e.ts, w: w || null, k, x, ai: e.d.w || e.kid });
   const lan1 = k => !once.has(k) && !!once.add(k);
   for (const e of sortEV()) {
     const d = e.d, N = w => nameOf(w);
@@ -33,24 +34,47 @@ function stream() {
       else if (e.t === 'cdel') { if (by[d.m]?.w === d.w) by[d.m].gone = true; }
       else if (e.t === 'cre') { const o = tha[d.m] ??= {}; if (o[d.w] === d.e) delete o[d.w]; else o[d.w] = d.e; }
       else if (e.t === 'vote') { const o = phieu[d.m] ??= {}; if (o[d.w] == null) o[d.w] = +d.i; }
-      else if (e.t === 'duel') sys(e, d.a, d.ps ? `${N(d.a)} mở bàn ${tenTran(d)} với ${nguoiCua(d).filter(x => x !== d.a).map(N).join(', ')}` : `${N(d.a)} thách đấu ${N(d.b)}: ${tenTran(d)}`);
-      else if (e.t === 'dend') { if (lan1('d' + d.id)) sys(e, d.win || d.a, d.ps ? (d.win ? `${N(d.win)} về nhất ván ${tenTran(d)}` : `Máy thắng cả nhà ván ${tenTran(d)}, phục thù đi!`) : d.win ? `${N(d.win)} thắng ${N(d.win === d.a ? d.b : d.a)}, ${tenTran(d)}` : `${N(d.a)} và ${N(d.b)} hòa nhau, ${tenTran(d)}`, 1); }
-      else if (e.t === 'skmoi') { if (lan1('s' + (d.ids || []).join())) sys(e, null, `Có ${(d.ids || []).length} chỗ đi chơi mới, xem ở mục Đi chơi`); }
-      else if (e.t === 'chot') { if (d.v) sys(e, d.w, `${N(d.w)} chốt cả nhà cùng đi: ${d.t}`, 1); }
-      else if (e.t === 'kich') { if (lan1('k' + d.date)) sys(e, d.w, `Cả nhà vừa diễn một màn kịch tiếng Anh`, 1); }
-      else if (e.t === 'goal') { if (lan1('g' + d.w)) sys(e, null, 'Cả nhà đạt mục tiêu chung của tuần!', 1); }
-      else if (e.t === 'fam') for (const x of ['b', 'm', 'o', 'n']) if (d.v?.['pin_' + x]) sys(e, x, `${N(x)} vừa đặt mã riêng`);
-    } else if (e.t === 'medal') { if (lan1(e.kid + d.m)) sys(e, e.kid, `${N(e.kid)} đạt huy chương ${d.n}`, 1); }
-    else if (e.t === 'feat') sys(e, e.kid, `${N(e.kid)} ${d.n}`, 1);
-    else if (e.t === 'khen') sys(e, e.kid, `${N(e.kid)} khen ${N(d.to)}: ${d.x}`, 1);
-    else if (e.t === 'khoec') { if (lan1('c' + e.kid + d.id)) sys(e, e.kid, `${N(e.kid)} chuyển ba mẹ xem: ${d.n}`); }
-    else if (e.t === 'famq') { if (lan1('f' + e.kid + d.w)) sys(e, e.kid, `${N(e.kid)} chơi xong Đố cả nhà tuần này`); }
+      else if (e.t === 'dend') { if (lan1('d' + d.id)) d.win ? bao(e, d.win, 'thang', tenTran(d)) : bao(e, null, 'nho', d.ps ? `Máy thắng cả nhà ván ${tenTran(d)}` : `${N(d.a)} và ${N(d.b)} hòa nhau, ${tenTran(d)}`); }
+      else if (e.t === 'skmoi') { if (lan1('s' + (d.ids || []).join())) bao(e, null, 'nho', `Có ${(d.ids || []).length} chỗ đi chơi mới, xem ở mục Đi chơi`); }
+      else if (e.t === 'chot') { if (d.v) bao(e, null, 'vui', `${N(d.w)} chốt cả nhà cùng đi: ${d.t}`); }
+      else if (e.t === 'kich') { if (lan1('k' + d.date)) bao(e, null, 'vui', 'cả nhà diễn một màn kịch tiếng Anh'); }
+      else if (e.t === 'goal') { if (lan1('g' + d.w)) bao(e, null, 'vui', 'đạt mục tiêu chung của tuần!'); }
+    } else if (e.t === 'medal') { if (lan1(e.kid + d.m)) bao(e, e.kid, 'huy', d.n); }
+    else if (e.t === 'feat') bao(e, e.kid, 'vui', d.n);
+    else if (e.t === 'khen') bao(e, d.to, 'khen', d.x);
+    else if (e.t === 'khoec') { if (lan1('c' + e.kid + d.id)) bao(e, e.kid, 'nho', `chuyển ba mẹ xem: ${d.n}`); }
+    else if (e.t === 'famq') { if (lan1('f' + e.kid + d.w)) bao(e, e.kid, 'nho', 'chơi xong Đố cả nhà tuần này'); }
   }
-  return ST = { key, items: items.filter(x => !x.gone), tha, phieu };
+  return ST = { key, items: items.filter(x => !x.gone), tin, tha, phieu };
 }
 const daDoc = () => LS.get('doc_' + me(), 0);
 const chuaDoc = () => { const t = daDoc(); return stream().items.filter(x => x.ts > t && x.w !== me()).length; };
 function docHet() { const I = stream().items, t = I.length ? I[I.length - 1].ts : 0; if (t > daDoc()) LS.set('doc_' + me(), t); try { navigator.clearAppBadge?.().catch(() => {}); } catch {} }
+
+// ----- Tin nhà: mỗi ngày mỗi người một thẻ, việc lớn ở trên, việc nhỏ gom một dòng -----
+let TINN = 7;
+const TIM = ['👏', '❤️', '🎉'];
+const tinChua = () => { const t = LS.get('doctin_' + me(), daDoc()), g = Date.now() - 1728e5; return stream().tin.filter(x => x.ts > t && x.ts > g && x.ai !== me()); };
+function docTin() { const I = stream().tin, t = I.length ? I[I.length - 1].ts : 0; if (t > LS.get('doctin_' + me(), 0)) LS.set('doctin_' + me(), t); }
+const hoa1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const gomLai = L => { const m = new Map(); for (const x of L) m.set(x, (m.get(x) || 0) + 1); return [...m].map(([x, n]) => n > 1 ? `${x} (${n} lần)` : x); };
+function tinDong(L) {
+  const c = k => L.filter(x => x.k === k), H = c('huy'), T = c('thang'), n = c('nho'), o = [];
+  if (H.length) o.push(`<li><b>${H.length > 1 ? H.length + ' huy chương' : 'Huy chương'}:</b> ${H.map(x => h(x.x)).join(', ')}</li>`);
+  c('khen').forEach(x => o.push(`<li><b>${h(nameOf(x.ai))} khen:</b> ${h(x.x)}</li>`));
+  gomLai(c('vui').map(x => x.x)).forEach(x => o.push(`<li>${h(hoa1(x))}</li>`));
+  if (T.length) { const G = gomLai(T.map(x => x.x)); o.push(`<li>Thắng ${T.length} ván${G.length > 1 ? ': ' + G.map(h).join(', ') : ' ' + h(T[0].x)}</li>`); }
+  if (n.length) o.push(`<li class="nhe">${gomLai(n.map(x => x.x)).map(x => h(hoa1(x))).join('. ')}</li>`);
+  return o.join('');
+}
+function tinHtml() {
+  const S = stream(), w = me(), D = {}; for (const x of S.tin) ((D[ymd(new Date(x.ts))] ??= {})[x.w || '*'] ??= []).push(x);
+  const N = Object.keys(D).sort().reverse(); if (!N.length) return '<p class="empty">Chưa có tin nào. Ai có huy chương, được khen hay thắng ván nào thì hiện ở đây.</p>';
+  return `${N.slice(0, TINN).map((d, i) => `<h2 ${i ? '' : 'class="dau"'}>${d === ymd() ? 'Hôm nay' : d === addDays(ymd(), -1) ? 'Hôm qua' : `${dayVN(d)}, ${dm(d)}`}</h2>${Object.entries(D[d]).sort((a, b) => b[1][b[1].length - 1].ts - a[1][a[1].length - 1].ts).map(([z, L]) => {
+    const id = `tin:${z}:${d}`, G = {}; for (const [k, e] of Object.entries(Object.assign({}, ...L.map(x => S.tha[x.id]), S.tha[id]))) (G[e] ??= []).push(k); const minh = S.tha[id]?.[w];
+    return `<article class="tnha">${z === '*' ? star : ava(z)}<div><h3>${z === '*' ? 'Cả nhà' : h(nameOf(z))}</h3><ul>${tinDong(L)}</ul>${Object.keys(G).length ? `<p class="re">${Object.entries(G).map(([e, k]) => `<span>${h(e)} ${k.map(q => h(nameOf(q))).join(', ')}</span>`).join('')}</p>` : ''}${z === w ? '' : `<div class="tim">${TIM.map(e => `<button data-tha="${e}" data-m="${id}" aria-pressed="${minh === e}" aria-label="Thả ${e} cho ${z === '*' ? 'cả nhà' : h(nameOf(z))}">${e}</button>`).join('')}</div>`}</div></article>`;
+  }).join('')}`).join('')}${N.length > TINN ? '<p class="giua"><button class="btn alt" data-tincu="1">Xem mấy ngày trước nữa</button></p>' : ''}`;
+}
 const toIcon = s => s.length <= 16 && /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s)+$/u.test(s);
 const PU = {};
 function bubble(x, P) {
@@ -68,12 +92,12 @@ function streamHtml() {
   const S = stream(), I = S.items.slice(-CH.n), w = me(); let ngay = '', truoc = null;
   if (!I.length) return `<p class="empty">Chưa có tin nhắn nào. Gửi một nhãn dán để mở màn nha.</p>`;
   return `${S.items.length > CH.n ? '<p class="giua"><button class="x" data-a="cxem">Xem tin cũ hơn</button></p>' : ''}${I.map(x => {
-    const d0 = ymd(new Date(x.ts)), moi = d0 !== ngay, lien = !moi && truoc && !truoc.sys && !x.sys && truoc.w === x.w && x.ts - truoc.ts < 3e5; ngay = d0; truoc = x;
+    const d0 = ymd(new Date(x.ts)), moi = d0 !== ngay, lien = !moi && truoc && truoc.w === x.w && x.ts - truoc.ts < 3e5; ngay = d0; truoc = x;
     const T = Object.entries(S.tha[x.id] || {}), G = {}; T.forEach(([k, e]) => (G[e] ??= []).push(k));
     const re = `${T.length ? `<span class="re">${Object.entries(G).map(([e, k]) => `<span>${h(e)} ${k.map(z => h(nameOf(z))).join(', ')}</span>`).join('')}</span>` : ''}`;
     const nut = `<button class="tha" data-mo="${x.id}" aria-label="Thả cảm xúc" aria-expanded="${CH.open === x.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.500 14q3.500 4 7 0M9 9.500v.5M15 9.500v.5"/></svg></button>`;
-    const bar = CH.open === x.id ? `<div class="thanh">${THA.map(e => `<button data-tha="${e}" data-m="${x.id}">${e}</button>`).join('')}${x.w === w && !x.sys ? `<button class="x" data-cdel="${x.id}">Xóa</button>` : ''}</div>` : '';
-    return `${moi ? `<p class="ngay">${d0 === ymd() ? 'Hôm nay' : d0 === addDays(ymd(), -1) ? 'Hôm qua' : `${dayVN(d0)}, ${dm(d0)}`}</p>` : ''}${x.sys ? `<article class="tin ${x.big ? 'big' : ''}">${x.w ? ava(x.w) : star}<p>${h(x.sys)}</p>${nut}${re}${bar}</article>` : `<article class="msg ${x.w === w ? 'mine' : ''} ${lien ? 'lien' : ''}">${x.w === w ? '' : ava(x.w)}<div>${x.w === w || lien ? '' : `<small>${h(nameOf(x.w))}</small>`}<div class="line1">${bubble(x, S.phieu[x.id])}${nut}</div>${re}${bar}<time>${hm(x.ts)}</time></div></article>`}`;
+    const bar = CH.open === x.id ? `<div class="thanh">${THA.map(e => `<button data-tha="${e}" data-m="${x.id}">${e}</button>`).join('')}${x.w === w ? `<button class="x" data-cdel="${x.id}">Xóa</button>` : ''}</div>` : '';
+    return `${moi ? `<p class="ngay">${d0 === ymd() ? 'Hôm nay' : d0 === addDays(ymd(), -1) ? 'Hôm qua' : `${dayVN(d0)}, ${dm(d0)}`}</p>` : ''}<article class="msg ${x.w === w ? 'mine' : ''} ${lien ? 'lien' : ''}">${x.w === w ? '' : ava(x.w)}<div>${x.w === w || lien ? '' : `<small>${h(nameOf(x.w))}</small>`}<div class="line1">${bubble(x, S.phieu[x.id])}${nut}</div>${re}${bar}<time>${hm(x.ts)}</time></div></article>`;
   }).join('')}`;
 }
 const PANEL = {
@@ -277,11 +301,11 @@ function diHtml() {
 // ----- Khung chung -----
 function nhaHtml() {
   if (DU) return duelHtml(); const c = choMinh().length;
-  return `${thanhMuc([['sub', sub, [['chat', 'Trò chuyện'], ['dau', 'Chơi' + (c ? ` (${c})` : '')], ['gan', 'Gắn kết'], ...(me() === 'n' ? [] : [['com', 'Cơm nhà']]), ['di', 'Đi chơi']]], ...(sub === 'dau' ? [['dau', DAU, [['mot', 'Chơi một mình'], ['ru', 'Rủ người nhà'], ['diem', 'Bảng điểm']]]] : [])])}${sub === 'chat' ? chatHtml() : sub === 'dau' ? dauHtml() : sub === 'di' ? diHtml() : sub === 'com' ? comNha() : ganHtml()}`;
+  return `${thanhMuc([['sub', sub, [['chat', 'Trò chuyện'], ['tin', 'Tin nhà' + (sub !== 'tin' && tinChua().length ? ' •' : '')], ['dau', 'Chơi' + (c ? ` (${c})` : '')], ['gan', 'Gắn kết'], ...(me() === 'n' ? [] : [['com', 'Cơm nhà']]), ['di', 'Đi chơi']]], ...(sub === 'dau' ? [['dau', DAU, [['mot', 'Chơi một mình'], ['ru', 'Rủ người nhà'], ['diem', 'Bảng điểm']]]] : [])])}${sub === 'chat' ? chatHtml() : sub === 'tin' ? tinHtml() : sub === 'dau' ? dauHtml() : sub === 'di' ? diHtml() : sub === 'com' ? comNha() : ganHtml()}`;
 }
 V.nha = () => shell(nhaHtml(), 'nha');
 P.nha = nhaHtml;
-const nhaXong = () => { if (!inNha()) return; if (sub === 'chat' && !DU) { anhChat(); docHet(); cuoi(); } };
+const nhaXong = () => { if (!inNha()) return; if (sub === 'tin' && !DU) docTin(); if (sub === 'chat' && !DU) { anhChat(); docHet(); cuoi(); } };
 after.nha = nhaXong;
 after.parent = nhaXong;
 const giuCho = () => { const y = scrollY; render(); scrollTo(0, y); };
@@ -299,6 +323,7 @@ function nhaTiles() {
   else if (sk.length) o.push(`<button class="tile" data-dan="di"><b>${sk.length} chỗ đi chơi sắp tới</b><span>${h(sk[0].t)}${sk.length > 1 ? ', và nhiều chỗ khác' : ''}</span></button>`);
   if (A[0]) o.push(`<button class="tile warn" data-tran="${A[0].id}"><b>${A[0].ps ? 'Cả bàn' : h(nameOf(A[0].a === w ? A[0].b : A[0].a))} đang chờ ${xung(w)} chơi</b><span>${tenTran(A[0])}${A.length > 1 ? `, còn ${A.length - 1} trận nữa` : ''}</span></button>`);
   if (!traLoi(ymd())[w]) o.push(`<button class="tile" data-dan="gan"><b>${h(cauHoi(ymd()))}</b><span>Câu hỏi hôm nay của cả nhà</span></button>`);
+  const tn = tinChua(), ai = [...new Set(tn.map(x => x.w ? nameOf(x.w) : 'Cả nhà'))]; if (tn.length) o.push(`<button class="tile" data-dan="tin"><b>${tn.length} tin vui trong nhà</b><span>${h(ai.slice(0, 3).join(', '))}${ai.length > 3 ? ' và người khác' : ''}</span></button>`);
   return o.length ? `<section class="duo world">${o.join('')}</section>` : '';
 }
 // Những điều ba mẹ nên biết sớm. Ba và mẹ thấy giống nhau.
@@ -352,9 +377,9 @@ function baoGi(e) {
   }
   if (laLao(e.kid)) { const x = baoLao(e); if (x) return x; }
   const n = N(e.kid);
-  if (e.t === 'medal') return { to: tru(e.kid), t: 'Có tin vui!', b: `${n} đạt huy chương ${d.n}.`, go: 'chat' };
-  if (e.t === 'feat') return { to: tru(e.kid), t: 'Có tin vui!', b: `${n} ${d.n}.`, go: 'chat' };
-  if (e.t === 'khen') return { to: [d.to], t: `${n} khen ${N(d.to)}`, b: d.x, go: 'chat' };
+  // Tin vui thường ngày nằm yên ở mục Tin nhà. Chỉ huy chương có quà mới báo, và chỉ báo ba mẹ để lo quà.
+  if (e.t === 'medal') return d.gift ? { to: lon, t: 'Có tin vui!', b: `${n} đạt huy chương ${d.n}.`, go: 'tin' } : null;
+  if (e.t === 'khen') return { to: [d.to], t: `${n} khen ${N(d.to)}`, b: d.x, go: 'tin' };
   if (e.t === 'khoec') return { to: lon, t: `${n} chuyển ba mẹ xem`, b: d.n, go: 'now' };
   if (e.t === 'khoex') return 'kp'.includes(d.to) ? { to: [d.to], t: `${n} xem rồi nha`, b: d.n, go: 'home' } : null;
   if (e.t === 'redeem') return { to: lon, t, b: `${n} muốn đổi sao lấy quà.`, go: 'now' };
@@ -404,7 +429,7 @@ async function thuBao() {
 function vao() {
   baoSuKien();
   const g = want; want = null; if (!g) return adult ? render() : go('home');
-  if (['chat', 'dau', 'gan', 'di', 'com'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
+  if (['chat', 'tin', 'dau', 'gan', 'di', 'com'].includes(g)) { sub = g; DU = null; if (adult) { tab = 'nha'; return go('parent'); } return go('nha'); }
   if (adult) { if (P[g]) tab = g; return go('parent'); } return go('home');
 }
 want = /^\w{2,8}$/.exec(new URLSearchParams(location.search).get('di') || '')?.[0] || null; if (want) history.replaceState(null, '', location.pathname);
@@ -441,7 +466,8 @@ function ketClick(d, b) {
   if (d.icon) { const c = document.getElementById('cx'); c.value += d.icon; CH.draft = c.value; return true; }
   if (d.stk) { CH.panel = null; vePanel(); gui({ st: +d.stk }); return true; }
   if (d.mo) { CH.open = CH.open === d.mo ? null : d.mo; veStream(); return true; }
-  if (d.tha) { emit('*', 'cre', { w: me(), m: d.m, e: d.tha }); CH.open = null; veStream(); nhanh(); return true; }
+  if (d.tincu) { TINN += 14; giuCho(); return true; }
+  if (d.tha) { emit('*', 'cre', { w: me(), m: d.m, e: d.tha }); CH.open = null; sub === 'tin' ? giuCho() : veStream(); nhanh(); return true; }
   if (d.vote) { emit('*', 'vote', { w: me(), m: d.m, i: +d.vote }); veStream(); nhanh(); return true; }
   if (d.cdel) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Chạm lần nữa để xóa'; return true; } emit('*', 'cdel', { w: me(), m: d.cdel }); CH.open = null; veStream(); nhanh(); return true; }
   if (d.clip) { xemClip(d.clip, +d.n, d.ty); return true; }

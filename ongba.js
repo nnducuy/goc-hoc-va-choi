@@ -238,22 +238,22 @@ const NHAC = [['Dạ cổ hoài lang', 'Cao Văn Lầu'], ['Tình anh bán chi�
 const lk = (u, t, c = 'btn') => `<a class="${c}" href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 function ngheHtml(w) {
   const i = soNgay(), B = [0, 1, 2].map(k => NHAC[(i * 3 + k + (w === 'o' ? 6 : 0)) % NHAC.length]);
-  const bar = thanhMuc([['lm', LMUC.nghe, [['tivi', 'Coi tivi'], ['nhac', 'Nhạc, truyện']]]]); if (LMUC.nghe === 'tivi') return bar + tiviHtml();
+  const bar = thanhMuc([['lm', LMUC.nghe, [['tivi', 'Coi tivi'], ['nhac', 'Nhạc, truyện'], ['anh', 'Tiếng Anh']]]]); if (LMUC.nghe === 'tivi') return bar + tiviHtml(); if (LMUC.nghe === 'anh') return bar + obAnhHtml(w);
   return `${bar}<h2 class="dau">Ba bài hôm nay</h2><div class="cho">${B.map(([t, a]) => lk('https://www.youtube.com/results?search_query=' + encodeURIComponent(`${t} ${a}`), `<b>${t}</b><span>${a}</span>`, 'bai')).join('')}</div>
   ${truyenHtml(w)}
   <h2>Đi chơi xa nhớ mang</h2><ul class="buoc"><li>Thuốc đủ ngày, dư thêm vài ngày, để túi xách tay. Mang theo toa.</li><li>Căn cước, thẻ bảo hiểm y tế, điện thoại sạc đầy.</li><li>Giày êm đã mang quen, nón, áo khoác mỏng, bình nước.</li><li>Nhắn con cháu biết đi đâu, ở đâu, chừng nào về.</li><li>Đi xe lâu thì cứ một hai tiếng xuống đi lại cho đỡ tê chân.</li></ul>${meoHtml(w)}`;
 }
 
 // ----- Trang của ông, trang của bà -----
-const LTAB = { o: [['now', 'Hôm nay', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['ich', 'Bổ ích', 'M10 18V9M10 9c0-4 3-6 7-6 0 4-3 6-7 6zM10 12c0-3-3-5-7-5 0 3 3 5 7 5z'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Đọc, nghe', 'M7 15V4l9-2v11M7 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']], n: [['now', 'Cơm nhà', 'M3 9h14a7 7 0 0 1-14 0zM7 6V3M10 6V3M13 6V3'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Nghe, coi', 'M3 4h14v10H3zM7 17h6'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']] };
+const LTAB = { o: [['now', 'Hôm nay', 'M3 10l7-6 7 6v7h-5v-4H8v4H3z'], ['ich', 'Bổ ích', 'M10 18V9M10 9c0-4 3-6 7-6 0 4-3 6-7 6zM10 12c0-3-3-5-7-5 0 3 3 5 7 5z'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Nghe, học', 'M7 15V4l9-2v11M7 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']], n: [['now', 'Cơm nhà', 'M3 9h14a7 7 0 0 1-14 0zM7 6V3M10 6V3M13 6V3'], ['khoe', 'Sức khỏe', 'M10 17S3 12 3 7.500A3.500 3.500 0 0 1 10 6a3.500 3.500 0 0 1 7 1.500C17 12 10 17 10 17z'], ['nghe', 'Nghe, học', 'M3 4h14v10H3zM7 17h6'], ['nha', 'Cả nhà', 'M5 6h10a4 4 0 0 1 3 8l-3-2H5l-3 2a4 4 0 0 1 3-8z']] };
 const LAOTAB = w => LTAB[w].some(x => x[0] === tab) ? tab : 'now';
 function laoHtml() {
   const w = adult, t = tab = LAOTAB(w), N = h(nameOf(w)), g = new Date().getHours(), chaoL = g < 11 ? 'Chào buổi sáng' : g < 14 ? 'Trưa rồi' : g < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   const dau = `<p class="chaol"><b>${chaoL}, ${N}.</b> ${dayVN(ymd())} ${dm(ymd())}, ${amNoi(ymd())}.</p>`, T = thucDon(ymd());
   const lan1 = LS.get('laobiet_' + w, 0) ? '' : `<section class="note"><b>Nói trước để ${N} biết</b><p>Thuốc, huyết áp và chuyện trong người ghi ở đây thì ba mẹ của các cháu xem được, để còn chăm. Các cháu không thấy.</p><button class="btn" data-ob="biet">Biết rồi</button></section>`;
   const nhanh = `${thuocHtml(w)}${camHtml(w)}`;
-  const than = t === 'nha' ? nhaHtml() : t === 'khoe' ? khoeLao(w) : t === 'ich' ? ichHtml() : t === 'nghe' ? ngheHtml(w) : w === 'n' ? (DOIO ? comBa() : `${dau}${lan1}${nhanh}${comBa()}${viecHtml(w)}${meoHtml(w)}`)
-    : `${dau}${lan1}${nhanh}${viecHtml(w)}<article class="mon"><small>Cơm nhà hôm nay</small>${T.man ? `<h3>${h(T.man.n)}</h3><p>${h(monPhu(T))}</p>` : `<p>${h(nameOf('n'))} chưa chọn món.</p>`}</article>${nhaTiles()}${meoHtml(w)}${goiHtml()}`;
+  const than = t === 'nha' ? nhaHtml() : t === 'khoe' ? khoeLao(w) : t === 'ich' ? ichHtml() : t === 'nghe' ? ngheHtml(w) : w === 'n' ? (DOIO ? comBa() : `${dau}${lan1}${nhanh}${comBa()}${viecHtml(w)}${obAnhThe(w)}${meoHtml(w)}`)
+    : `${dau}${lan1}${nhanh}${viecHtml(w)}<article class="mon"><small>Cơm nhà hôm nay</small>${T.man ? `<h3>${h(T.man.n)}</h3><p>${h(monPhu(T))}</p>` : `<p>${h(nameOf('n'))} chưa chọn món.</p>`}</article>${nhaTiles()}${obAnhThe(w)}${meoHtml(w)}${goiHtml()}`;
   return `<div class="par lao"><header><p class="me">${ava(w)}<span><b>${N}</b></span></p>${nutRa}</header>${than}${nutNav('tab', t, LTAB[w])}</div>`;
 }
 
@@ -296,6 +296,7 @@ function laoBaMe() {
   <div class="figs"><p><b>${N0.cam == null ? 'Chưa ghi' : CAM[N0.cam]}</b>trong người hôm nay</p>${W.th.length ? `<p><b>${W.da}/${W.can}</b>lần uống thuốc, 7 ngày qua</p>` : ''}${W.ha.length ? `<p><b>${W.ha.slice(-1)[0].t}/${W.ha.slice(-1)[0].m}</b>huyết áp ngày ${dm(W.ha.slice(-1)[0].d)}</p>` : ''}</div>
   ${W.th.length ? `<h2>Thuốc hôm nay</h2><p>${W.th.map(([k]) => `<span class="chip ${N0.uong[k] ? 'on' : ''}">Thuốc ${GIO[k][0]}: ${N0.uong[k] ? `uống lúc ${hm(N0.uong[k])}` : 'chưa bấm'}</span>`).join(' ')}</p>${W.th.some(([k]) => !N0.uong[k]) && family()['pin_' + w] ? `<button class="btn" data-ob="nhac">Nhắc ${N} uống thuốc</button>` : ''}` : ''}
   <h2>7 ngày qua</h2><p>${W.cam.length ? W.cam.map(([d, c]) => `<span class="chip">${dayVN(d)}: ${CAM[c].toLowerCase()}</span>`).join(' ') : 'Chưa ghi trong người thế nào.'}</p><p>${v.length ? v.map(([i, n]) => `<span class="chip">${n}: ${W.viec[i]} ngày</span>`).join(' ') : 'Chưa ghi việc làm trong ngày.'}</p>${haBang(w, 20)}
+  ${obAnhTuan(w)}
   <h2>Cả nhà vui với ông bà</h2><p>${h(g[1])}</p>
   ${w === 'n' ? `<h2>Cơm nhà</h2>${[0, 1].map(i => { const T = thucDon(addDays(ymd(), i)), D = duChat(T); return `<p><b>${nhanNgay(T.ngay)}:</b> ${T.man ? `${h([T.man, T.rieng, T.rau, T.canh].filter(Boolean).map(x => x.n).join(', '))}.${T.du ? ` Mỗi người khoảng ${D.dam} g đạm, ${D.rau + D.qua} g rau và trái cây.` : ''}` : 'chưa chọn món.'}</p>`; }).join('')}${daAn()}<details><summary>Số người ăn, em bé, món không ăn</summary>${formNha()}</details>` : ''}
   <details><summary>Thuốc và ngày tái khám của ${N}</summary>${thuocForm(w)}</details><details><summary>Ghi huyết áp giúp ${N}</summary>${haForm(w)}</details>
@@ -333,6 +334,7 @@ function chonMon(o, id) { emit('*', 'mon', { ngay: ngayCom(), o, id, w: me() });
 const veLai = () => { const y = scrollY; render(); scrollTo(0, y); };
 function laoClick(d, b) {
   const a = d.ob; if (!a) return false; const w = me(); if (!w || (adult ? !parentOk : unlocked !== kid)) return true;
+  if (obAnhBam(d, w)) return true;
   if (a === 'them') { const co = themMon().some(([x, y]) => x.id === d.id && y.includes(w)); emit('*', 'them', { w, id: d.id, v: co ? 0 : 1 }); veLai(); return true; }
   const T = () => thucDon(ngayCom()), ba = w === 'n';
   if (ba && a === 'ngay') { NGAY = d.id; DOIO = null; TRANG = 0; TATCA = false; veLai(); return true; }

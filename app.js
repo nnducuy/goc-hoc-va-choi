@@ -303,7 +303,7 @@ document.addEventListener('click', async e => {
   if (d.kid) { parentOk = false; unlocked = null; if (!anyPin()) return toast('Ba hoặc mẹ vào tạo mã trước, rồi con tạo mã của con nha'); kid = d.kid; adult = null; return go('home'); }
   if (d.adult) { parentOk = false; unlocked = null; adult = d.adult; tab = 'now'; C = F5 = null; DU = null; kid = null; return go('parent'); }
   if (d.n) return lockKey(d.n);
-  if (d.go) { if (d.go === 'nha') sub = chuaDoc() ? 'chat' : 'dau'; C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
+  if (d.go) { if (d.go === 'nha') sub = chuaDoc() ? 'chat' : tinChua().length ? 'tin' : 'dau'; C = F5 = DU = U = QZ = null; hush(); if (d.go === 'who') { parentOk = false; unlocked = null; } if (d.go === 'diary') return go('diary', { m: today().mood, t: today().note }); return go(d.go); }
   if (d.muon) return lamGi(d.muon);
   if (d.tq != null) { const p = T.ps[T.i]; T.ans = p.op[+d.tq]; const ok = T.ans === p.a; if (ok) T.c++; T.r.push([p.key, ok ? 1 : 0, p.subj, p.topic]); return render(); }
   if (d.copyt) { const s = spots(d.k, addDays(ymd(), -30), ymd())[+d.copyt - 1]; return copyText(teacherMsg(d.k, s), b); }
